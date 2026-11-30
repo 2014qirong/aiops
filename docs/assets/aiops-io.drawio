@@ -1,0 +1,183 @@
+<mxfile host="app.diagrams.net" modified="2026-11-30T02:05:00.000Z" agent="Cursor" version="24.7.17" type="device">
+  <diagram id="aiops-io" name="AIOps Agent I/O">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="AIOps Agent — Input / Output 视图" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontStyle=1;fontSize=20;fontColor=#1F2937;" vertex="1" parent="1">
+          <mxGeometry x="480" y="20" width="480" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="黑盒视角：左侧进 · 右侧出 · 下方多云适配器副作用" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=12;fontColor=#6B7280;" vertex="1" parent="1">
+          <mxGeometry x="420" y="52" width="560" height="24" as="geometry" />
+        </mxCell>
+
+        <!-- ========== INPUTS ========== -->
+        <mxCell id="in-box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#3B82F6;strokeWidth=2;dashed=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="280" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="in-title" value="INPUTS 输入" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontStyle=1;fontSize=14;fontColor=#1D4ED8;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="280" height="28" as="geometry" />
+        </mxCell>
+
+        <mxCell id="in-prompt" value="User Prompt&#xa;自然语言运维请求&#xa;(CLI / 库调用)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="150" width="220" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="in-alerts" value="Alerts / Metrics&#xa;CloudWatch · Monitor ·&#xa;Incidents · K8s Events" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="230" width="220" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="in-events" value="Cloud Events&#xa;扩缩容 / 重启 / 故障信号&#xa;(经 Adapter 读路径拉取)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="310" width="220" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="in-sop" value="SOP / Reference&#xa;Golden Set · Shadow SOP&#xa;人工值班手册对照" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="390" width="220" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="in-hitl-cb" value="HITL Callback&#xa;approve / deny 策略" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="470" width="220" height="36" as="geometry" />
+        </mxCell>
+
+        <!-- ========== AGENT BLACK BOX ========== -->
+        <mxCell id="agent-box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#0F172A;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="400" y="100" width="520" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="agent-title" value="AIOps Agent（LangGraph 闭环 · 黑盒）" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontStyle=1;fontSize=14;fontColor=#0F172A;" vertex="1" parent="1">
+          <mxGeometry x="400" y="110" width="520" height="28" as="geometry" />
+        </mxCell>
+
+        <!-- Guardrails IN -->
+        <mxCell id="gr-in" value="Input Guardrails&#xa;脱敏 · 注入检测" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="430" y="160" width="160" height="56" as="geometry" />
+        </mxCell>
+
+        <!-- Loop nodes -->
+        <mxCell id="planner" value="Planner" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E0E7FF;strokeColor=#4F46E5;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="630" y="160" width="110" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="risk" value="Risk / HITL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE7F3;strokeColor=#DB2777;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="760" y="230" width="120" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="executor" value="Executor" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D1FAE5;strokeColor=#059669;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="630" y="300" width="110" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="observer" value="Observer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#CFFAFE;strokeColor=#0891B2;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="300" width="110" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="shadow" value="Shadow Propose&#xa;(写不落盘)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7C3AED;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="760" y="300" width="120" height="44" as="geometry" />
+        </mxCell>
+
+        <!-- Guardrails OUT -->
+        <mxCell id="gr-out" value="Output Guardrails&#xa;结论 · 证据链 · 幻觉检查" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;fontStyle=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="520" y="390" width="200" height="56" as="geometry" />
+        </mxCell>
+
+        <mxCell id="loop-note" value="内部边：Planner → Risk/HITL → Executor|Shadow → Observer&#xa;（失败可带 error_context 回输入护栏重试）" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=10;fontColor=#64748B;" vertex="1" parent="1">
+          <mxGeometry x="430" y="460" width="460" height="40" as="geometry" />
+        </mxCell>
+
+        <!-- Internal edges -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#475569;endArrow=block;endFill=1;" edge="1" parent="1" source="gr-in" target="planner">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#475569;endArrow=block;endFill=1;" edge="1" parent="1" source="planner" target="risk">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="read/low" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#059669;endArrow=block;endFill=1;fontSize=9;fontColor=#059669;" edge="1" parent="1" source="risk" target="executor">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="write/shadow" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#7C3AED;endArrow=block;endFill=1;fontSize=9;fontColor=#7C3AED;" edge="1" parent="1" source="risk" target="shadow">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#475569;endArrow=block;endFill=1;" edge="1" parent="1" source="executor" target="observer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;strokeColor=#7C3AED;dashed=1;endArrow=block;endFill=1;" edge="1" parent="1" source="shadow" target="observer">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="820" y="360" />
+              <mxPoint x="535" y="360" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#475569;endArrow=block;endFill=1;" edge="1" parent="1" source="observer" target="gr-out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="retry" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=1;strokeColor=#D97706;dashed=1;endArrow=block;endFill=1;fontSize=9;fontColor=#D97706;" edge="1" parent="1" source="observer" target="gr-in">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="450" y="320" />
+              <mxPoint x="450" y="188" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- ========== OUTPUTS ========== -->
+        <mxCell id="out-box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#10B981;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="100" width="280" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="out-title" value="OUTPUTS 输出" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontStyle=1;fontSize=14;fontColor=#047857;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="110" width="280" height="28" as="geometry" />
+        </mxCell>
+
+        <mxCell id="out-conclusion" value="Conclusion&#xa;可行动结论 / 降级说明&#xa;(is_fallback · blocked)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#34D399;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="150" width="220" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="out-evidence" value="Evidence Chain&#xa;逐步证据：step / ok /&#xa;provider / action" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#34D399;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="230" width="220" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="out-shadow" value="Shadow Proposals&#xa;写操作提案（未执行）&#xa;shadow_suppressed=True" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#34D399;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="310" width="220" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="out-eval" value="Eval / Shadow Reports&#xa;artifacts/*-report.json|.md&#xa;pass_rate · agreement" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#34D399;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="390" width="220" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="out-meta" value="Risk / HITL meta&#xa;risk_decision · hitl_*" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#34D399;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="470" width="220" height="36" as="geometry" />
+        </mxCell>
+
+        <!-- I/O arrows into/out of agent -->
+        <mxCell id="io-in" value="prompt / events" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=3;strokeColor=#3B82F6;endArrow=block;endFill=1;fontSize=10;fontColor=#1D4ED8;fontStyle=1;" edge="1" parent="1" source="in-box" target="agent-box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="io-out" value="result dict" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=3;strokeColor=#10B981;endArrow=block;endFill=1;fontSize=10;fontColor=#047857;fontStyle=1;" edge="1" parent="1" source="agent-box" target="out-box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- ========== MULTI-CLOUD ADAPTERS ========== -->
+        <mxCell id="cloud-box" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="400" y="560" width="520" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="cloud-title" value="Multi-cloud Adapters（副作用 I/O · CloudAdapter）" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontStyle=1;fontSize=13;fontColor=#C2410C;" vertex="1" parent="1">
+          <mxGeometry x="400" y="568" width="520" height="24" as="geometry" />
+        </mxCell>
+
+        <mxCell id="aws" value="AWS&#xa;alarms / ECS …" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#F97316;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="430" y="610" width="100" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="azure" value="Azure&#xa;alerts / VM …" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#F97316;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="550" y="610" width="100" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="gcp" value="GCP&#xa;incidents / MIG …" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#F97316;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="670" y="610" width="100" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="k8s" value="K8s&#xa;pods / rollout …" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#F97316;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="790" y="610" width="100" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="cloud-note" value="无凭证 → live API；无凭证 → 确定性 stub（评测 / Shadow 离线可用）" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=10;fontColor=#9A3412;" vertex="1" parent="1">
+          <mxGeometry x="430" y="680" width="460" height="24" as="geometry" />
+        </mxCell>
+
+        <!-- Agent <-> adapters -->
+        <mxCell id="e-cloud" value="Executor 读/写 · Shadow 仅读" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#EA580C;endArrow=block;startArrow=block;startFill=1;endFill=1;fontSize=10;fontColor=#C2410C;" edge="1" parent="1" source="agent-box" target="cloud-box">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Footer legend -->
+        <mxCell id="legend" value="图例：蓝=输入 · 绿=输出 · 橙=云副作用 · 黄=护栏 · 虚线=重试/Shadow 旁路&#xa;源文件可在 diagrams.net 打开编辑：docs/assets/aiops-io.drawio" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=10;fontColor=#6B7280;" vertex="1" parent="1">
+          <mxGeometry x="360" y="740" width="600" height="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
