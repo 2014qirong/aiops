@@ -1,4 +1,4 @@
-from aiops_agent.adapters.aws import AWSAdapter
+from aiops_agent.adapters.aws import AWSAdapter, force_aws_stub_mode
 from aiops_agent.adapters.azure import AzureAdapter
 from aiops_agent.adapters.gcp import GCPAdapter
 from aiops_agent.adapters.k8s import K8sAdapter, force_k8s_stub_mode
@@ -11,8 +11,8 @@ def test_registry_has_four_providers():
 
 
 def test_stub_execute_without_credentials():
-    # Force K8s stub so a host kubeconfig never triggers live API calls in unit tests.
-    with force_k8s_stub_mode():
+    # Force stub so host kubeconfig / AWS creds never trigger live API calls in unit tests.
+    with force_k8s_stub_mode(), force_aws_stub_mode():
         for adapter_cls in (AWSAdapter, AzureAdapter, GCPAdapter, K8sAdapter):
             adapter = adapter_cls()
             actions = adapter.list_actions()
@@ -20,10 +20,7 @@ def test_stub_execute_without_credentials():
             read = next(a for a in actions if not a.mutating)
             result = adapter.execute(read)
             assert result.ok
-            if adapter_cls is K8sAdapter:
-                assert result.stub is True
-            else:
-                assert result.stub is True or adapter.available()
+            assert result.stub is True
 
 
 def test_catalog_entries_include_risk():

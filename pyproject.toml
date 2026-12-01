@@ -23,6 +23,9 @@ dev = [
 k8s = [
   "kubernetes>=28.1.0",
 ]
+aws = [
+  "boto3>=1.34.0",
+]
 
 [project.scripts]
 aiops = "aiops_agent.cli:main"

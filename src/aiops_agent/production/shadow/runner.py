@@ -34,12 +34,13 @@ def run_shadow_case(
     max_retries: int = 1,
 ) -> ShadowCaseResult:
     """Execute one shadow case and compare against the human reference."""
+    from aiops_agent.adapters.aws import force_aws_stub_mode
     from aiops_agent.adapters.k8s import force_k8s_stub_mode
     from aiops_agent.graph.graph import run_agent
 
     registry = registry or DEFAULT_REGISTRY
-    # Keep shadow deterministic even if the host has a kubeconfig.
-    with force_k8s_stub_mode():
+    # Keep shadow deterministic even if the host has kubeconfig / AWS creds.
+    with force_k8s_stub_mode(), force_aws_stub_mode():
         out = run_agent(
             case.input,
             registry=registry,

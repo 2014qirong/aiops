@@ -171,6 +171,7 @@ def _check(case: GoldenCase, out: dict[str, Any]) -> CaseResult:
 
 def run_case(case: GoldenCase, *, max_retries: int = 1) -> CaseResult:
     """Execute a single golden case against the agent."""
+    from aiops_agent.adapters.aws import force_aws_stub_mode
     from aiops_agent.adapters.k8s import force_k8s_stub_mode
     from aiops_agent.graph.graph import run_agent
 
@@ -180,8 +181,8 @@ def run_case(case: GoldenCase, *, max_retries: int = 1) -> CaseResult:
     else:
         registry = DEFAULT_REGISTRY
 
-    # Keep golden deterministic even if the host has a kubeconfig.
-    with force_k8s_stub_mode():
+    # Keep golden deterministic even if the host has kubeconfig / AWS creds.
+    with force_k8s_stub_mode(), force_aws_stub_mode():
         out = run_agent(
             case.input,
             registry=registry,

@@ -32,7 +32,7 @@ class Plan:
 
 
 _PROVIDER_HINTS: list[tuple[str, list[str]]] = [
-    ("aws", ["aws", "cloudwatch", "ecs", "asg", "ec2", "alb"]),
+    ("aws", ["aws", "cloudwatch", "ecs", "asg", "ec2", "alb", "elb", "eks", "load balancer"]),
     ("azure", ["azure", "app service", "aks vm", "microsoft cloud"]),
     ("gcp", ["gcp", "gke", "cloud monitoring", "mig", "google cloud"]),
     (
@@ -130,6 +130,23 @@ def plan_actions(
     if provider == "aws":
         if "alarm" in lower:
             return Plan("aws", "describe_alarms", {}, "CloudWatch alarms", 0.9)
+        if any(w in lower for w in ("metric", "cpuutilization", "cloudwatch")) and "alarm" not in lower:
+            return Plan(
+                "aws",
+                "get_metric_stats",
+                {"namespace": "AWS/EC2", "metric": "CPUUtilization"},
+                "AWS metrics",
+                0.85,
+            )
+        if any(w in lower for w in ("load balancer", "alb", "elb", "nlb")):
+            return Plan("aws", "describe_load_balancers", {}, "ELBv2 load balancers", 0.85)
+        if "eks" in lower and any(w in lower for w in ("describe", "status", "show", "detail")):
+            cluster = _extract_name(text, ("cluster", "eks")) or "demo-eks"
+            return Plan("aws", "describe_eks_cluster", {"name": cluster}, "describe EKS cluster", 0.85)
+        if "eks" in lower:
+            return Plan("aws", "list_eks_clusters", {}, "list EKS clusters", 0.8)
+        if any(w in lower for w in ("ec2", "instance")):
+            return Plan("aws", "describe_instances", {}, "EC2 instances", 0.85)
         return Plan("aws", "get_metric_stats", {"namespace": "AWS/EC2", "metric": "CPUUtilization"}, "AWS metrics", 0.7)
 
     if provider == "azure":
