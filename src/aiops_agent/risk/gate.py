@@ -31,6 +31,10 @@ _READ_WHITELIST = frozenset(
     {
         "describe_alarms",
         "get_metric_stats",
+        "describe_instances",
+        "list_eks_clusters",
+        "describe_eks_cluster",
+        "describe_load_balancers",
         "list_alerts",
         "get_metrics",
         "list_incidents",

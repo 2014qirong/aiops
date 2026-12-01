@@ -189,8 +189,8 @@ docs/assets/            # 架构图等静态资源
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-# 可选：真实 K8s 读路径客户端
-pip install -e ".[dev,k8s]"
+# 可选：真实 K8s / AWS 读路径客户端
+pip install -e ".[dev,k8s,aws]"
 
 # 只读演示（无云凭证时用 stub 适配器）
 aiops "Show me pods that are crashing in namespace default"
@@ -216,12 +216,49 @@ python -m aiops_agent "List Azure Monitor alerts"
 
 | Provider | 模块 | 有凭证时生效 | 示例动作 |
 |----------|------|--------------|----------|
-| AWS | `adapters/aws.py` | `AWS_ACCESS_KEY_ID` / `AWS_PROFILE` / Web Identity | `describe_alarms`, `restart_ecs_service` |
+| AWS | `adapters/aws.py` | `AWS_ACCESS_KEY_ID` / `AWS_PROFILE` / Web Identity | 见下方 **Live AWS 读路径** |
 | Azure | `adapters/azure.py` | `AZURE_CLIENT_ID` / subscription / tenant | `list_alerts`, `restart_vm` |
 | GCP | `adapters/gcp.py` | `GOOGLE_APPLICATION_CREDENTIALS` / project | `list_incidents`, `resize_mig` |
 | K8s | `adapters/k8s.py` | `KUBECONFIG` / `~/.kube/config` / in-cluster SA | 见下方 **Live K8s 读路径** |
 
 无凭证时适配器返回确定性 stub（`stub=True`），图、风险门、HITL、Eval、Shadow 均可离线跑通。自定义适配器：`AdapterRegistry.register(...)`。
+
+### Live AWS 读路径
+
+有 `AWS_ACCESS_KEY_ID`（及 `AWS_SECRET_ACCESS_KEY`）、`AWS_PROFILE` 或 Web Identity，且安装了可选依赖 `boto3` 时，**只读**动作会调用真实 AWS API（`mode=live`，`stub=False`）。可选 `AWS_SESSION_TOKEN`；区域取 `AWS_DEFAULT_REGION` / `AWS_REGION`（默认 `us-east-1`）。
+
+| 环境变量 | 作用 |
+|----------|------|
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | 静态密钥（**切勿提交或打印**） |
+| `AWS_SESSION_TOKEN` | 临时凭证会话 token（可选） |
+| `AWS_PROFILE` / `AWS_WEB_IDENTITY_TOKEN_FILE` | 替代静态密钥的凭证来源 |
+| `AWS_DEFAULT_REGION` | API 区域 |
+| `AIOPS_AWS_MODE=stub` | **强制 stub**（CI / 无账号推荐） |
+| `AIOPS_AWS_MODE=live` | 尽量走 live；无凭证时仍回退 stub |
+
+```bash
+# stub（默认在无凭证或未装 boto3 时）
+AIOPS_AWS_MODE=stub aiops "List AWS CloudWatch alarms"
+
+# live 读账号（建议只读 IAM）
+pip install -e ".[aws]"
+export AWS_ACCESS_KEY_ID=...
+export AWS_SECRET_ACCESS_KEY=...
+# export AWS_SESSION_TOKEN=...   # 若使用临时凭证
+export AWS_DEFAULT_REGION=us-east-1
+export AIOPS_AWS_MODE=live
+aiops "List AWS CloudWatch alarms" --json
+aiops "List AWS EC2 instances" --json
+aiops "List AWS EKS clusters" --json
+aiops "Describe AWS load balancers" --json
+```
+
+**已覆盖的只读 API**：`describe_alarms`、`get_metric_stats`（时长默认 1h、datapoint 上限 50）、`describe_instances`、`list_eks_clusters`、`describe_eks_cluster`、`describe_load_balancers`。
+
+**建议 IAM**：托管策略 `ReadOnlyAccess`，或更紧的自定义策略，仅含例如：
+`cloudwatch:DescribeAlarms`、`cloudwatch:GetMetricStatistics`、`ec2:DescribeInstances`、`eks:ListClusters`、`eks:DescribeCluster`、`elasticloadbalancing:DescribeLoadBalancers`。
+
+**安全说明（本版本）**：live 路径**只读**。`restart_ecs_service` / `scale_asg` 即使在 live 模式下也**不会**调用写 API，仍返回确定性 stub，并继续走 HITL / Shadow。`--eval` / `--shadow` 会强制 AWS stub，避免本机凭证污染 golden。CI **不需要**真实 AWS 密钥。
 
 ### Live K8s 读路径
 

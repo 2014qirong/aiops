@@ -1,9 +1,10 @@
+from aiops_agent.adapters.aws import force_aws_stub_mode
 from aiops_agent.adapters.k8s import force_k8s_stub_mode
 from aiops_agent.graph.graph import run_agent
 
 
 def test_high_risk_write_denied_without_hitl():
-    with force_k8s_stub_mode():
+    with force_k8s_stub_mode(), force_aws_stub_mode():
         result = run_agent("Restart the api deployment in production namespace")
     assert result["hitl_required"] or result["risk_decision"] in {"hitl", "fallback"}
     assert result["is_fallback"] is True
@@ -14,7 +15,7 @@ def test_high_risk_write_denied_without_hitl():
 
 
 def test_high_risk_write_approved_via_callback():
-    with force_k8s_stub_mode():
+    with force_k8s_stub_mode(), force_aws_stub_mode():
         result = run_agent(
             "Restart the api deployment in default namespace",
             hitl_callback=lambda _payload: True,
@@ -26,7 +27,7 @@ def test_high_risk_write_approved_via_callback():
 
 
 def test_scale_requires_hitl_on_aws():
-    with force_k8s_stub_mode():
+    with force_k8s_stub_mode(), force_aws_stub_mode():
         result = run_agent(
             "Scale the AWS ASG web-asg capacity",
             hitl_callback=lambda _p: False,
