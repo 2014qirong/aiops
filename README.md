@@ -189,6 +189,8 @@ docs/assets/            # 架构图等静态资源
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+# 可选：真实 K8s 读路径客户端
+pip install -e ".[dev,k8s]"
 
 # 只读演示（无云凭证时用 stub 适配器）
 aiops "Show me pods that are crashing in namespace default"
@@ -217,9 +219,36 @@ python -m aiops_agent "List Azure Monitor alerts"
 | AWS | `adapters/aws.py` | `AWS_ACCESS_KEY_ID` / `AWS_PROFILE` / Web Identity | `describe_alarms`, `restart_ecs_service` |
 | Azure | `adapters/azure.py` | `AZURE_CLIENT_ID` / subscription / tenant | `list_alerts`, `restart_vm` |
 | GCP | `adapters/gcp.py` | `GOOGLE_APPLICATION_CREDENTIALS` / project | `list_incidents`, `resize_mig` |
-| K8s | `adapters/k8s.py` | `KUBECONFIG` 或 `~/.kube/config` | `get_pods`, `restart_deployment` |
+| K8s | `adapters/k8s.py` | `KUBECONFIG` / `~/.kube/config` / in-cluster SA | 见下方 **Live K8s 读路径** |
 
 无凭证时适配器返回确定性 stub（`stub=True`），图、风险门、HITL、Eval、Shadow 均可离线跑通。自定义适配器：`AdapterRegistry.register(...)`。
+
+### Live K8s 读路径
+
+有 kubeconfig 或 in-cluster ServiceAccount，且安装了可选依赖 `kubernetes` 时，**只读**动作会调用真实 API（`mode=live`，`stub=False`）。
+
+| 环境变量 | 作用 |
+|----------|------|
+| `KUBECONFIG` | kubeconfig 路径；未设则尝试 `~/.kube/config`，再尝试 in-cluster |
+| `AIOPS_K8S_MODE=stub` | **强制 stub**（CI / 本地无集群推荐） |
+| `AIOPS_K8S_MODE=live` | 尽量走 live；无凭证时仍回退 stub |
+
+```bash
+# stub（默认在无凭证或未装 kubernetes 包时）
+AIOPS_K8S_MODE=stub aiops "List pods in namespace default"
+
+# live 读集群
+pip install -e ".[k8s]"
+export KUBECONFIG=~/.kube/config
+export AIOPS_K8S_MODE=live
+aiops "List pods in namespace default" --json
+aiops "List kubernetes warning events in namespace default"
+aiops "Show logs for pod api-7d9f in namespace default"
+```
+
+**已覆盖的只读 API**：`get_pods`、`get_deployments`、`describe_deployment`、`get_services`、`get_nodes`、`get_events`、`get_logs`（tail 默认 100、上限 500）、`list_namespaces`。
+
+**安全说明（本版本）**：live 路径**只读**。`restart_deployment` / `scale_deployment` / `delete_pod` 即使在 live 模式下也**不会**调用集群写 API，仍返回确定性 stub，并继续走 HITL / Shadow。`--eval` / `--shadow` 会强制 K8s stub，避免本机 kubeconfig 污染 golden。
 
 ---
 

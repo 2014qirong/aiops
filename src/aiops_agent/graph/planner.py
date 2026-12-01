@@ -35,7 +35,21 @@ _PROVIDER_HINTS: list[tuple[str, list[str]]] = [
     ("aws", ["aws", "cloudwatch", "ecs", "asg", "ec2", "alb"]),
     ("azure", ["azure", "app service", "aks vm", "microsoft cloud"]),
     ("gcp", ["gcp", "gke", "cloud monitoring", "mig", "google cloud"]),
-    ("k8s", ["k8s", "kubernetes", "pod", "deployment", "namespace", "kubectl", "crashloop"]),
+    (
+        "k8s",
+        [
+            "k8s",
+            "kubernetes",
+            "pod",
+            "deployment",
+            "namespace",
+            "kubectl",
+            "crashloop",
+            "service",
+            "node",
+            "logs",
+        ],
+    ),
 ]
 
 
@@ -128,9 +142,37 @@ def plan_actions(
             return Plan("gcp", "list_incidents", {}, "GCP incidents", 0.9)
         return Plan("gcp", "query_timeseries", {}, "GCP timeseries", 0.7)
 
-    # k8s reads
+    # k8s reads (more specific intents before the default get_pods)
     if any(w in lower for w in ("event", "warning", "backoff")):
         return Plan("k8s", "get_events", {"namespace": namespace}, "K8s events", 0.85)
+    if any(w in lower for w in ("log", "logs", "tail")) and "pod" in lower:
+        pod = _extract_name(text, ("pod",)) or "api-7d9f"
+        return Plan(
+            "k8s",
+            "get_logs",
+            {"namespace": namespace, "name": pod, "tail_lines": 100},
+            "K8s pod logs",
+            0.85,
+        )
+    # Require plural "namespaces" so "pods in namespace X" still maps to get_pods.
+    if "namespaces" in lower and any(w in lower for w in ("list", "all", "show", "get")):
+        return Plan("k8s", "list_namespaces", {}, "list namespaces", 0.85)
+    if "node" in lower and "pod" not in lower and any(
+        w in lower for w in ("list", "show", "get", "status")
+    ):
+        return Plan("k8s", "get_nodes", {}, "list nodes", 0.85)
+    if any(w in lower for w in ("service", "svc")) and "pod" not in lower and any(
+        w in lower for w in ("list", "show", "get", "status")
+    ):
+        return Plan("k8s", "get_services", {"namespace": namespace}, "list services", 0.85)
+    if "deployment" in lower and any(w in lower for w in ("list", "get")) and "describe" not in lower:
+        return Plan("k8s", "get_deployments", {"namespace": namespace}, "list deployments", 0.85)
     if "deployment" in lower and any(w in lower for w in ("describe", "status", "show")):
-        return Plan("k8s", "describe_deployment", params | {"name": deployment or "api"}, "describe deployment", 0.85)
+        return Plan(
+            "k8s",
+            "describe_deployment",
+            params | {"name": deployment or "api"},
+            "describe deployment",
+            0.85,
+        )
     return Plan("k8s", "get_pods", {"namespace": namespace}, "default: inspect pods", 0.7)

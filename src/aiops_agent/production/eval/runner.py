@@ -171,6 +171,7 @@ def _check(case: GoldenCase, out: dict[str, Any]) -> CaseResult:
 
 def run_case(case: GoldenCase, *, max_retries: int = 1) -> CaseResult:
     """Execute a single golden case against the agent."""
+    from aiops_agent.adapters.k8s import force_k8s_stub_mode
     from aiops_agent.graph.graph import run_agent
 
     registry: AdapterRegistry
@@ -179,12 +180,14 @@ def run_case(case: GoldenCase, *, max_retries: int = 1) -> CaseResult:
     else:
         registry = DEFAULT_REGISTRY
 
-    out = run_agent(
-        case.input,
-        registry=registry,
-        hitl_callback=_hitl_callback(case.hitl_policy),
-        max_retries=max_retries,
-    )
+    # Keep golden deterministic even if the host has a kubeconfig.
+    with force_k8s_stub_mode():
+        out = run_agent(
+            case.input,
+            registry=registry,
+            hitl_callback=_hitl_callback(case.hitl_policy),
+            max_retries=max_retries,
+        )
     return _check(case, out)
 
 

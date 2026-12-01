@@ -11,6 +11,7 @@ from aiops_agent.production.eval import (
     write_report,
 )
 from aiops_agent.production.eval.cases import cases_by_category
+from aiops_agent.adapters.k8s import force_k8s_stub_mode
 from aiops_agent.production.eval_stub import run_golden_set as legacy_run_golden_set
 from aiops_agent.graph.graph import run_agent
 
@@ -70,10 +71,11 @@ def test_legacy_run_golden_set_with_runner_still_works():
         for c in GOLDEN_SET
         if c.hitl_policy != "approve" and c.fixture is None
     ]
-    results = legacy_run_golden_set(
-        lambda text: run_agent(text, hitl_callback=lambda _p: False),
-        cases=cases,
-    )
+    def _runner(text: str):
+        with force_k8s_stub_mode():
+            return run_agent(text, hitl_callback=lambda _p: False)
+
+    results = legacy_run_golden_set(_runner, cases=cases)
     failed = [r for r in results if not r.passed]
     assert not failed, {r.case_id: r.details for r in failed}
 
