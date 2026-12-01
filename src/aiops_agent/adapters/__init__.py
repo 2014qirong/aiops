@@ -1,4 +1,4 @@
-"""Multi-cloud provider adapters (AWS / Azure / GCP / K8s)."""
+"""Multi-cloud provider adapters (AWS / Azure / GCP / K8s / Tencent)."""
 
 from aiops_agent.adapters.base import ActionResult, ActionRisk, CloudAction, CloudAdapter
 from aiops_agent.adapters.registry import AdapterRegistry, DEFAULT_REGISTRY

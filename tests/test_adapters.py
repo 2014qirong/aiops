@@ -3,17 +3,24 @@ from aiops_agent.adapters.azure import AzureAdapter
 from aiops_agent.adapters.gcp import GCPAdapter
 from aiops_agent.adapters.k8s import K8sAdapter, force_k8s_stub_mode
 from aiops_agent.adapters.registry import AdapterRegistry
+from aiops_agent.adapters.tencent import TencentAdapter, force_tencent_stub_mode
 
 
-def test_registry_has_four_providers():
+def test_registry_has_five_providers():
     reg = AdapterRegistry()
-    assert set(reg.providers()) == {"aws", "azure", "gcp", "k8s"}
+    assert set(reg.providers()) == {"aws", "azure", "gcp", "k8s", "tencent"}
+
+
+def test_qcloud_alias_resolves_to_tencent():
+    reg = AdapterRegistry()
+    assert reg.get("qcloud") is reg.get("tencent")
+    assert reg.get("qcloud") is not None
 
 
 def test_stub_execute_without_credentials():
-    # Force stub so host kubeconfig / AWS creds never trigger live API calls in unit tests.
-    with force_k8s_stub_mode(), force_aws_stub_mode():
-        for adapter_cls in (AWSAdapter, AzureAdapter, GCPAdapter, K8sAdapter):
+    # Force stub so host kubeconfig / AWS / Tencent keys never trigger live API calls.
+    with force_k8s_stub_mode(), force_aws_stub_mode(), force_tencent_stub_mode():
+        for adapter_cls in (AWSAdapter, AzureAdapter, GCPAdapter, K8sAdapter, TencentAdapter):
             adapter = adapter_cls()
             actions = adapter.list_actions()
             assert actions
@@ -27,3 +34,5 @@ def test_catalog_entries_include_risk():
     catalog = AdapterRegistry().catalog()
     assert len(catalog) >= 8
     assert all("provider" in c and "risk" in c for c in catalog)
+    providers = {c["provider"] for c in catalog}
+    assert "tencent" in providers

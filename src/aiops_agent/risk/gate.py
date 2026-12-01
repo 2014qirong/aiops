@@ -47,6 +47,13 @@ _READ_WHITELIST = frozenset(
         "get_logs",
         "list_namespaces",
         "describe_deployment",
+        # Tencent Cloud (腾讯云) read-only
+        "describe_instance",
+        "list_clusters",
+        "describe_cluster",
+        "get_monitor_data",
+        "list_regions",
+        "list_zones",
     }
 )
 

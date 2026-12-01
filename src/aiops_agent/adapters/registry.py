@@ -7,10 +7,16 @@ from aiops_agent.adapters.azure import AzureAdapter
 from aiops_agent.adapters.base import CloudAction, CloudAdapter
 from aiops_agent.adapters.gcp import GCPAdapter
 from aiops_agent.adapters.k8s import K8sAdapter
+from aiops_agent.adapters.tencent import TencentAdapter
+
+# Planner / docs may use either id; registry treats them as the same adapter.
+_PROVIDER_ALIASES = {
+    "qcloud": "tencent",
+}
 
 
 class AdapterRegistry:
-    """Discovers and routes actions across AWS / Azure / GCP / K8s."""
+    """Discovers and routes actions across AWS / Azure / GCP / K8s / Tencent."""
 
     def __init__(self, adapters: list[CloudAdapter] | None = None) -> None:
         self._adapters: dict[str, CloudAdapter] = {}
@@ -19,6 +25,7 @@ class AdapterRegistry:
             AzureAdapter(),
             GCPAdapter(),
             K8sAdapter(),
+            TencentAdapter(),
         ]:
             self.register(adapter)
 
@@ -26,7 +33,8 @@ class AdapterRegistry:
         self._adapters[adapter.provider] = adapter
 
     def get(self, provider: str) -> CloudAdapter | None:
-        return self._adapters.get(provider)
+        canonical = _PROVIDER_ALIASES.get(provider, provider)
+        return self._adapters.get(canonical)
 
     def providers(self) -> list[str]:
         return sorted(self._adapters)
