@@ -189,6 +189,7 @@ docs/assets/            # 架构图等静态资源
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
+# 可选：真实 K8s / AWS / 腾讯云读路径客户端
 pip install -e ".[dev,k8s,aws,tencent]"
 
 # 只读演示（无云凭证时用 stub 适配器）
