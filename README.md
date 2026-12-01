@@ -19,6 +19,7 @@
 
 - [为什么做这个项目](#为什么做这个项目)
 - [架构总览](#架构总览)
+- [Agent I/O 视图](#agent-io-视图)
 - [LangGraph 闭环](#langgraph-闭环)
 - [仓库与模块结构](#仓库与模块结构)
 - [安全叙事](#安全叙事)
@@ -60,6 +61,21 @@
 | Planner → 风险判定 → Executor / HITL → Observer | `graph/` + `risk/` |
 | 多云 Tool | `adapters/`（AWS / Azure / GCP / K8s） |
 | Eval / Shadow / 超时降级 / Token / Tracing | `production/` |
+
+### Agent I/O 视图
+
+从**输入 / 输出边界**看 Agent（左侧进、右侧出、下方多云副作用）：
+
+![AIOps Agent I/O 图](docs/assets/aiops-io.png)
+
+| 边界 | 内容 |
+|------|------|
+| **Inputs** | User prompt、Alerts/Metrics、Cloud Events、SOP/Golden·Shadow 参考、HITL callback |
+| **内部闭环（黑盒边）** | Input Guardrails → Planner → Risk/HITL → Executor \| Shadow Propose → Observer → Output Guardrails（可 retry） |
+| **Outputs** | Conclusion、Evidence chain、Shadow proposals、Eval/Shadow reports、risk/HITL meta |
+| **Adapters** | AWS / Azure / GCP / K8s（Executor 读/写；Shadow 写不落盘，读仍可走） |
+
+可编辑源文件（[diagrams.net](https://app.diagrams.net/)）：[`docs/assets/aiops-io.drawio`](docs/assets/aiops-io.drawio) · 矢量预览：[`aiops-io.svg`](docs/assets/aiops-io.svg)
 
 ---
 
@@ -435,5 +451,6 @@ assert result["shadow_suppressed"]  # 写已提议、未执行
 - **Adapters:** AWS / Azure / GCP / K8s via `CloudAdapter` (deterministic stubs without credentials).
 - **Quick start:** `pip install -e ".[dev]"` then `aiops "…"`, `aiops --eval`, `aiops --shadow`, `pytest -q`.
 - **Safety:** mutating/high-risk → HITL (default deny); Shadow Mode proposes writes only; every turn returns an evidence chain.
+- **I/O view:** editable Draw.io at `docs/assets/aiops-io.drawio` (PNG/SVG previews alongside the architecture section).
 
-See sections above for architecture image, Mermaid diagrams, eval/shadow case authoring, and production scaffolding.
+See sections above for architecture image, Agent I/O diagram, Mermaid diagrams, eval/shadow case authoring, and production scaffolding.

@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="820" viewBox="0 0 1320 820" role="img" aria-label="AIOps Agent Input Output diagram">
+  <defs>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#3B82F6"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#10B981"/>
+    </marker>
+    <marker id="arrowSlate" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L8,3.5 L0,7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrowOrange" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0,0 L9,4 L0,8 Z" fill="#EA580C"/>
+    </marker>
+    <marker id="arrowOrangeStart" markerWidth="9" markerHeight="8" refX="1" refY="4" orient="auto">
+      <path d="M9,0 L0,4 L9,8 Z" fill="#EA580C"/>
+    </marker>
+    <marker id="arrowAmber" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L8,3.5 L0,7 Z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowViolet" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L8,3.5 L0,7 Z" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrowEmerald" markerWidth="8" markerHeight="7" refX="7" refY="3.5" orient="auto">
+      <path d="M0,0 L8,3.5 L0,7 Z" fill="#059669"/>
+    </marker>
+    <style>
+      .title { font: 700 22px 'Segoe UI', system-ui, sans-serif; fill: #1F2937; }
+      .sub { font: 400 13px 'Segoe UI', system-ui, sans-serif; fill: #6B7280; }
+      .sec { font: 700 14px 'Segoe UI', system-ui, sans-serif; }
+      .card-title { font: 700 12px 'Segoe UI', system-ui, sans-serif; fill: #111827; }
+      .card-body { font: 400 11px 'Segoe UI', system-ui, sans-serif; fill: #374151; }
+      .node { font: 700 12px 'Segoe UI', system-ui, sans-serif; fill: #111827; }
+      .small { font: 400 10px 'Segoe UI', system-ui, sans-serif; fill: #64748B; }
+      .label { font: 600 10px 'Segoe UI', system-ui, sans-serif; }
+      .legend { font: 400 11px 'Segoe UI', system-ui, sans-serif; fill: #6B7280; }
+    </style>
+  </defs>
+
+  <rect width="1320" height="820" fill="#FAFBFC"/>
+
+  <text x="660" y="36" text-anchor="middle" class="title">AIOps Agent — Input / Output 视图</text>
+  <text x="660" y="58" text-anchor="middle" class="sub">黑盒视角：左侧进 · 右侧出 · 下方多云适配器副作用</text>
+
+  <!-- INPUTS -->
+  <rect x="40" y="90" width="270" height="400" rx="12" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>
+  <text x="175" y="118" text-anchor="middle" class="sec" fill="#1D4ED8">INPUTS 输入</text>
+
+  <rect x="65" y="140" width="220" height="62" rx="8" fill="#FFFFFF" stroke="#60A5FA"/>
+  <text x="175" y="162" text-anchor="middle" class="card-title">User Prompt</text>
+  <text x="175" y="180" text-anchor="middle" class="card-body">自然语言运维请求 (CLI / 库)</text>
+
+  <rect x="65" y="218" width="220" height="62" rx="8" fill="#FFFFFF" stroke="#60A5FA"/>
+  <text x="175" y="240" text-anchor="middle" class="card-title">Alerts / Metrics</text>
+  <text x="175" y="258" text-anchor="middle" class="card-body">CloudWatch · Monitor · Incidents</text>
+
+  <rect x="65" y="296" width="220" height="62" rx="8" fill="#FFFFFF" stroke="#60A5FA"/>
+  <text x="175" y="318" text-anchor="middle" class="card-title">Cloud Events</text>
+  <text x="175" y="336" text-anchor="middle" class="card-body">经 Adapter 读路径拉取的信号</text>
+
+  <rect x="65" y="374" width="220" height="62" rx="8" fill="#FFFFFF" stroke="#60A5FA"/>
+  <text x="175" y="396" text-anchor="middle" class="card-title">SOP / Reference</text>
+  <text x="175" y="414" text-anchor="middle" class="card-body">Golden Set · Shadow SOP</text>
+
+  <rect x="65" y="448" width="220" height="28" rx="8" fill="#FFFFFF" stroke="#60A5FA"/>
+  <text x="175" y="467" text-anchor="middle" class="card-body">HITL Callback (approve / deny)</text>
+
+  <!-- AGENT -->
+  <rect x="390" y="90" width="520" height="400" rx="12" fill="#F8FAFC" stroke="#0F172A" stroke-width="3"/>
+  <text x="650" y="118" text-anchor="middle" class="sec" fill="#0F172A">AIOps Agent（LangGraph 闭环 · 黑盒）</text>
+
+  <rect x="420" y="150" width="150" height="50" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="495" y="170" text-anchor="middle" class="node">Input Guardrails</text>
+  <text x="495" y="188" text-anchor="middle" class="card-body">脱敏 · 注入检测</text>
+
+  <rect x="620" y="155" width="100" height="40" rx="8" fill="#E0E7FF" stroke="#4F46E5" stroke-width="1.5"/>
+  <text x="670" y="180" text-anchor="middle" class="node">Planner</text>
+
+  <rect x="760" y="220" width="110" height="40" rx="8" fill="#FCE7F3" stroke="#DB2777" stroke-width="1.5"/>
+  <text x="815" y="245" text-anchor="middle" class="node">Risk / HITL</text>
+
+  <rect x="620" y="290" width="100" height="40" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="1.5"/>
+  <text x="670" y="315" text-anchor="middle" class="node">Executor</text>
+
+  <rect x="760" y="290" width="110" height="44" rx="8" fill="#F3E8FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="815" y="308" text-anchor="middle" class="node">Shadow</text>
+  <text x="815" y="324" text-anchor="middle" class="card-body">写不落盘</text>
+
+  <rect x="470" y="290" width="100" height="40" rx="8" fill="#CFFAFE" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="520" y="315" text-anchor="middle" class="node">Observer</text>
+
+  <rect x="520" y="380" width="200" height="50" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="620" y="400" text-anchor="middle" class="node">Output Guardrails</text>
+  <text x="620" y="418" text-anchor="middle" class="card-body">结论 · 证据链 · 幻觉检查</text>
+
+  <text x="650" y="460" text-anchor="middle" class="small">内部边：Planner → Risk/HITL → Executor|Shadow → Observer（失败可重试）</text>
+
+  <!-- Internal edges -->
+  <line x1="570" y1="175" x2="620" y2="175" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <path d="M720 175 H790 V220" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <path d="M815 260 V290" fill="none" stroke="#7C3AED" stroke-width="2" marker-end="url(#arrowViolet)"/>
+  <text x="840" y="280" class="label" fill="#7C3AED">write/shadow</text>
+  <path d="M760 240 H670 V290" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+  <text x="700" y="255" class="label" fill="#059669">read/low</text>
+  <line x1="620" y1="310" x2="570" y2="310" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <path d="M760 334 H820 V350 H520 V330" fill="none" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrowViolet)"/>
+  <line x1="520" y1="330" x2="520" y2="380" stroke="#475569" stroke-width="2" marker-end="url(#arrowSlate)"/>
+  <path d="M470 310 H440 V175 H420" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrowAmber)"/>
+  <text x="430" y="250" class="label" fill="#D97706">retry</text>
+
+  <!-- OUTPUTS -->
+  <rect x="990" y="90" width="280" height="400" rx="12" fill="#ECFDF5" stroke="#10B981" stroke-width="2"/>
+  <text x="1130" y="118" text-anchor="middle" class="sec" fill="#047857">OUTPUTS 输出</text>
+
+  <rect x="1015" y="140" width="230" height="62" rx="8" fill="#FFFFFF" stroke="#34D399"/>
+  <text x="1130" y="162" text-anchor="middle" class="card-title">Conclusion</text>
+  <text x="1130" y="180" text-anchor="middle" class="card-body">可行动结论 / is_fallback · blocked</text>
+
+  <rect x="1015" y="218" width="230" height="62" rx="8" fill="#FFFFFF" stroke="#34D399"/>
+  <text x="1130" y="240" text-anchor="middle" class="card-title">Evidence Chain</text>
+  <text x="1130" y="258" text-anchor="middle" class="card-body">step / ok / provider / action</text>
+
+  <rect x="1015" y="296" width="230" height="62" rx="8" fill="#FFFFFF" stroke="#34D399"/>
+  <text x="1130" y="318" text-anchor="middle" class="card-title">Shadow Proposals</text>
+  <text x="1130" y="336" text-anchor="middle" class="card-body">写提案未执行 (shadow_suppressed)</text>
+
+  <rect x="1015" y="374" width="230" height="62" rx="8" fill="#FFFFFF" stroke="#34D399"/>
+  <text x="1130" y="396" text-anchor="middle" class="card-title">Eval / Shadow Reports</text>
+  <text x="1130" y="414" text-anchor="middle" class="card-body">artifacts/*-report.json|.md</text>
+
+  <rect x="1015" y="448" width="230" height="28" rx="8" fill="#FFFFFF" stroke="#34D399"/>
+  <text x="1130" y="467" text-anchor="middle" class="card-body">Risk / HITL meta (risk_decision)</text>
+
+  <!-- I/O arrows -->
+  <line x1="310" y1="290" x2="390" y2="290" stroke="#3B82F6" stroke-width="3" marker-end="url(#arrowBlue)"/>
+  <text x="350" y="278" text-anchor="middle" class="label" fill="#1D4ED8">prompt / events</text>
+  <line x1="910" y1="290" x2="990" y2="290" stroke="#10B981" stroke-width="3" marker-end="url(#arrowGreen)"/>
+  <text x="950" y="278" text-anchor="middle" class="label" fill="#047857">result dict</text>
+
+  <!-- MULTI-CLOUD -->
+  <rect x="390" y="540" width="520" height="150" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="2"/>
+  <text x="650" y="568" text-anchor="middle" class="sec" fill="#C2410C">Multi-cloud Adapters（副作用 I/O · CloudAdapter）</text>
+
+  <rect x="420" y="590" width="100" height="50" rx="8" fill="#FFFFFF" stroke="#F97316"/>
+  <text x="470" y="610" text-anchor="middle" class="node">AWS</text>
+  <text x="470" y="628" text-anchor="middle" class="card-body">alarms / ECS</text>
+
+  <rect x="540" y="590" width="100" height="50" rx="8" fill="#FFFFFF" stroke="#F97316"/>
+  <text x="590" y="610" text-anchor="middle" class="node">Azure</text>
+  <text x="590" y="628" text-anchor="middle" class="card-body">alerts / VM</text>
+
+  <rect x="660" y="590" width="100" height="50" rx="8" fill="#FFFFFF" stroke="#F97316"/>
+  <text x="710" y="610" text-anchor="middle" class="node">GCP</text>
+  <text x="710" y="628" text-anchor="middle" class="card-body">incidents / MIG</text>
+
+  <rect x="780" y="590" width="100" height="50" rx="8" fill="#FFFFFF" stroke="#F97316"/>
+  <text x="830" y="610" text-anchor="middle" class="node">K8s</text>
+  <text x="830" y="628" text-anchor="middle" class="card-body">pods / rollout</text>
+
+  <text x="650" y="670" text-anchor="middle" class="small" fill="#9A3412">有凭证 → live API；无凭证 → 确定性 stub（评测 / Shadow 离线可用）</text>
+
+  <line x1="650" y1="490" x2="650" y2="540" stroke="#EA580C" stroke-width="2.5" marker-end="url(#arrowOrange)" marker-start="url(#arrowOrangeStart)"/>
+  <text x="700" y="520" class="label" fill="#C2410C">Executor 读/写 · Shadow 仅读</text>
+
+  <text x="660" y="730" text-anchor="middle" class="legend">图例：蓝=输入 · 绿=输出 · 橙=云副作用 · 黄=护栏 · 虚线=重试/Shadow 旁路</text>
+  <text x="660" y="750" text-anchor="middle" class="legend">可编辑源文件：docs/assets/aiops-io.drawio（diagrams.net） · 预览：aiops-io.svg / aiops-io.png</text>
+</svg>
