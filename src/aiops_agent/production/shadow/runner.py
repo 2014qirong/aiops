@@ -34,16 +34,19 @@ def run_shadow_case(
     max_retries: int = 1,
 ) -> ShadowCaseResult:
     """Execute one shadow case and compare against the human reference."""
+    from aiops_agent.adapters.k8s import force_k8s_stub_mode
     from aiops_agent.graph.graph import run_agent
 
     registry = registry or DEFAULT_REGISTRY
-    out = run_agent(
-        case.input,
-        registry=registry,
-        hitl_callback=None,  # unused in shadow write path
-        max_retries=max_retries,
-        shadow_mode=True,
-    )
+    # Keep shadow deterministic even if the host has a kubeconfig.
+    with force_k8s_stub_mode():
+        out = run_agent(
+            case.input,
+            registry=registry,
+            hitl_callback=None,  # unused in shadow write path
+            max_retries=max_retries,
+            shadow_mode=True,
+        )
     comparison = compare_to_reference(case, out)
     return ShadowCaseResult(
         case_id=case.id,

@@ -36,7 +36,12 @@ _READ_WHITELIST = frozenset(
         "list_incidents",
         "query_timeseries",
         "get_pods",
+        "get_deployments",
+        "get_services",
+        "get_nodes",
         "get_events",
+        "get_logs",
+        "list_namespaces",
         "describe_deployment",
     }
 )
