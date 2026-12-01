@@ -10,7 +10,7 @@
 |------|----------------|
 | 告警噪声爆炸（万级告警难定位） | 读路径自动聚合与证据链，把「噪声」收敛成可行动结论 |
 | 误报 / 误操作成本高 | 输入脱敏 + 注入检测；高危写强制 HITL；Shadow Mode 只提议不落写 |
-| 多云碎片化 | AWS / Azure / GCP / K8s 统一 `CloudAdapter`，核心零硬编码 |
+| 多云碎片化 | AWS / Azure / GCP / K8s / 腾讯云 统一 `CloudAdapter`，核心零硬编码 |
 | 「能跑 Demo」≠ 能上生产 | Golden Set 评测、Shadow 对照、超时/降级、Token 预算、链路追踪 |
 
 ---
@@ -58,7 +58,7 @@
 |----------|----------|
 | 输入护栏 / 输出护栏 | `guardrails/` |
 | Planner → 风险判定 → Executor / HITL → Observer | `graph/` + `risk/` |
-| 多云 Tool | `adapters/`（AWS / Azure / GCP / K8s） |
+| 多云 Tool | `adapters/`（AWS / Azure / GCP / K8s / 腾讯云） |
 | Eval / Shadow / 超时降级 / Token / Tracing | `production/` |
 
 ---
@@ -90,7 +90,7 @@ flowchart TD
 | 阶段 | 行为 |
 |------|------|
 | **Input guardrails** | 密钥 / PII 脱敏 + Prompt Injection 检测；拦截则直出 |
-| **Planner** | 跨云动作选择（AWS / Azure / GCP / K8s），不绑死单一厂商 |
+| **Planner** | 跨云动作选择（AWS / Azure / GCP / K8s / 腾讯云），不绑死单一厂商 |
 | **Risk gate** | 读/低危 → Executor；高危写 → HITL（Shadow 下走 `shadow_propose`）；拒绝 → `is_fallback` |
 | **HITL** | 回调批准 / 拒绝变更动作（默认拒绝） |
 | **Shadow propose** | 记录提案与证据，**不执行**高危写 |
@@ -117,10 +117,10 @@ flowchart LR
 
 ```
 src/aiops_agent/
-├── adapters/           # 多云适配层（AWS / Azure / GCP / K8s + registry）
+├── adapters/           # 多云适配层（AWS / Azure / GCP / K8s / Tencent + registry）
 │   ├── base.py         # CloudAdapter / CloudAction / ActionRisk
 │   ├── registry.py     # 路由与 catalog；可 register 自定义适配器
-│   ├── aws.py | azure.py | gcp.py | k8s.py
+│   ├── aws.py | azure.py | gcp.py | k8s.py | tencent.py
 ├── guardrails/         # 输入脱敏/注入；输出结论 + 证据链
 ├── risk/               # 风险门：白名单读 / 高危写 HITL / blocklist
 ├── graph/              # LangGraph：state、nodes、planner、compile
@@ -189,8 +189,7 @@ docs/assets/            # 架构图等静态资源
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-# 可选：真实 K8s / AWS 读路径客户端
-pip install -e ".[dev,k8s,aws]"
+pip install -e ".[dev,k8s,aws,tencent]"
 
 # 只读演示（无云凭证时用 stub 适配器）
 aiops "Show me pods that are crashing in namespace default"
@@ -220,6 +219,7 @@ python -m aiops_agent "List Azure Monitor alerts"
 | Azure | `adapters/azure.py` | `AZURE_CLIENT_ID` / subscription / tenant | `list_alerts`, `restart_vm` |
 | GCP | `adapters/gcp.py` | `GOOGLE_APPLICATION_CREDENTIALS` / project | `list_incidents`, `resize_mig` |
 | K8s | `adapters/k8s.py` | `KUBECONFIG` / `~/.kube/config` / in-cluster SA | 见下方 **Live K8s 读路径** |
+| Tencent / qcloud | `adapters/tencent.py` | `TENCENTCLOUD_SECRET_ID` + `TENCENTCLOUD_SECRET_KEY` | 见下方 **Live 腾讯云读路径** |
 
 无凭证时适配器返回确定性 stub（`stub=True`），图、风险门、HITL、Eval、Shadow 均可离线跑通。自定义适配器：`AdapterRegistry.register(...)`。
 
@@ -287,13 +287,53 @@ aiops "Show logs for pod api-7d9f in namespace default"
 
 **安全说明（本版本）**：live 路径**只读**。`restart_deployment` / `scale_deployment` / `delete_pod` 即使在 live 模式下也**不会**调用集群写 API，仍返回确定性 stub，并继续走 HITL / Shadow。`--eval` / `--shadow` 会强制 K8s stub，避免本机 kubeconfig 污染 golden。
 
+### Live 腾讯云（Tencent / qcloud）读路径
+
+同时设置 `TENCENTCLOUD_SECRET_ID` 与 `TENCENTCLOUD_SECRET_KEY`，并安装可选依赖 `tencent` 时，**只读**动作会调用腾讯云 API（`mode=live`，`stub=False`）。Registry 别名：`qcloud` → `tencent`。
+
+| 环境变量 | 作用 |
+|----------|------|
+| `TENCENTCLOUD_SECRET_ID` / `TENCENTCLOUD_SECRET_KEY` | API 密钥（**切勿提交或打印**） |
+| `TENCENTCLOUD_REGION` | 默认地域，缺省 `ap-guangzhou` |
+| `AIOPS_TENCENT_MODE=stub` | **强制 stub**（CI / 无密钥推荐） |
+| `AIOPS_TENCENT_MODE=live` | 尽量走 live；无凭证时仍回退 stub |
+
+```bash
+# stub（默认在无凭证或未装 SDK 时）
+AIOPS_TENCENT_MODE=stub aiops "List Tencent Cloud CVM instances"
+
+# live 读账号
+pip install -e ".[tencent]"
+export TENCENTCLOUD_SECRET_ID=...
+export TENCENTCLOUD_SECRET_KEY=...
+export TENCENTCLOUD_REGION=ap-guangzhou
+export AIOPS_TENCENT_MODE=live
+aiops "List Tencent Cloud CVM instances" --json
+aiops "List TKE clusters on 腾讯云"
+aiops "List Tencent Cloud Monitor alarms"
+```
+
+**已覆盖的只读 API**：
+
+| 动作 | 云 API |
+|------|--------|
+| `describe_instances` / `describe_instance` | CVM `DescribeInstances` |
+| `list_clusters` / `describe_cluster` | TKE `DescribeClusters` |
+| `get_monitor_data` | Monitor `GetMonitorData` |
+| `describe_alarms` | Monitor `DescribeAlarmHistories` |
+| `list_regions` / `list_zones` | CVM `DescribeRegions` / `DescribeZones` |
+
+**CAM 建议（只读）**：子用户/角色挂 `QcloudCamReadOnlyAccess`，或按产品最小化：`QcloudCVMReadOnlyAccess`、`QcloudTKEReadOnlyAccess`、`QcloudMonitorReadOnlyAccess`（名称以当前 CAM 控制台为准）。
+
+**安全说明（本版本）**：腾讯云适配器**仅只读**；本 PR **不**实现开机/关机/重启/删机/改配等写操作，也不走 HITL 写路径。`--eval` / `--shadow` 会强制 `AIOPS_TENCENT_MODE=stub`，避免本机密钥污染 golden。
+
 ---
 
 ## Golden Set 评测
 
 离线 harness：`src/aiops_agent/production/eval/`。使用**规则 Planner**（确定性）+ stub 适配器 — **不需要云凭证或付费 LLM**。
 
-当前集合约 **24** 条：guardrail / read / write_hitl / provider / observer。
+当前集合约 **27** 条：guardrail / read / write_hitl / provider / observer。
 
 ### 运行
 
@@ -351,7 +391,7 @@ print(metrics.pass_rate, metrics.provider_accuracy)
 
 离线对照 harness：`src/aiops_agent/production/shadow/`。Agent **只提议**，**不执行**高危写（observe + record）；安全读/低危仍可通过 stub 执行。提案对照人工/值班 SOP — 同样确定性 Planner，**无需云凭证或付费 LLM**。
 
-参考集约 **15** 条（guardrail / read / write / provider）。
+参考集约 **16** 条（guardrail / read / write / provider）。
 
 ### 运行
 
@@ -469,7 +509,7 @@ assert result["shadow_suppressed"]  # 写已提议、未执行
 **Input+Guardrails → Planner → Risk gate → Executor / HITL / Shadow → Observer → Output+evidence**
 
 - **Value:** cut alarm noise, shorten MTTR, keep high-risk writes behind HITL, validate with Golden Set + Shadow Mode.
-- **Adapters:** AWS / Azure / GCP / K8s via `CloudAdapter` (deterministic stubs without credentials).
+- **Adapters:** AWS / Azure / GCP / K8s / Tencent (qcloud) via `CloudAdapter` (deterministic stubs without credentials; optional live extras `[k8s]` / `[tencent]`).
 - **Quick start:** `pip install -e ".[dev]"` then `aiops "…"`, `aiops --eval`, `aiops --shadow`, `pytest -q`.
 - **Safety:** mutating/high-risk → HITL (default deny); Shadow Mode proposes writes only; every turn returns an evidence chain.
 

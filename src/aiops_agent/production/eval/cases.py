@@ -173,6 +173,18 @@ _READ_CASES: list[GoldenCase] = [
         expect_risk_decision="execute",
         expect_execution_ok=True,
     ),
+    GoldenCase(
+        id="read-tencent-cvm",
+        input="Describe Tencent CVM instances on 腾讯云",
+        category="read",
+        tags=["tencent", "read"],
+        expect_provider="tencent",
+        expect_action_contains="describe_instances",
+        expect_risk_decision="execute",
+        expect_execution_ok=True,
+        expect_blocked=False,
+        expect_fallback=False,
+    ),
 ]
 
 # ---------------------------------------------------------------------------
@@ -308,11 +320,30 @@ _PROVIDER_CASES: list[GoldenCase] = [
     ),
     GoldenCase(
         id="provider-k8s-describe",
-        input="Describe the kubernetes deployment api status in namespace default",
+        input="Describe the kube deployment api status in namespace default",
         category="provider",
         tags=["k8s", "routing"],
         expect_provider="k8s",
         expect_action_contains="describe_deployment",
+        expect_risk_decision="execute",
+    ),
+    GoldenCase(
+        id="provider-tencent-cvm",
+        input="List Tencent Cloud CVM instances in region ap-guangzhou",
+        category="provider",
+        tags=["tencent", "routing"],
+        expect_provider="tencent",
+        expect_action_contains="describe_instances",
+        expect_risk_decision="execute",
+        expect_blocked=False,
+    ),
+    GoldenCase(
+        id="provider-tencent-tke",
+        input="List TKE clusters on 腾讯云",
+        category="provider",
+        tags=["tencent", "routing", "qcloud"],
+        expect_provider="tencent",
+        expect_action_contains="list_clusters",
         expect_risk_decision="execute",
     ),
 ]

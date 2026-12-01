@@ -26,6 +26,12 @@ k8s = [
 aws = [
   "boto3>=1.34.0",
 ]
+tencent = [
+  "tencentcloud-sdk-python-common>=3.0.0",
+  "tencentcloud-sdk-python-cvm>=3.0.0",
+  "tencentcloud-sdk-python-tke>=3.0.0",
+  "tencentcloud-sdk-python-monitor>=3.0.0",
+]
 
 [project.scripts]
 aiops = "aiops_agent.cli:main"

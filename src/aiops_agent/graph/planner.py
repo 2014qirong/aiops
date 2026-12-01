@@ -36,6 +36,19 @@ _PROVIDER_HINTS: list[tuple[str, list[str]]] = [
     ("azure", ["azure", "app service", "aks vm", "microsoft cloud"]),
     ("gcp", ["gcp", "gke", "cloud monitoring", "mig", "google cloud"]),
     (
+        "tencent",
+        [
+            "tencent",
+            "qcloud",
+            "腾讯云",
+            "腾讯",
+            "cvm",
+            "tke",
+            "cloud monitor",
+            "云监控",
+        ],
+    ),
+    (
         "k8s",
         [
             "k8s",
@@ -158,6 +171,95 @@ def plan_actions(
         if "incident" in lower:
             return Plan("gcp", "list_incidents", {}, "GCP incidents", 0.9)
         return Plan("gcp", "query_timeseries", {}, "GCP timeseries", 0.7)
+
+    if provider == "tencent":
+        region = _extract_name(text, ("region",)) or "ap-guangzhou"
+        if any(w in lower for w in ("alarm", "告警")):
+            return Plan(
+                "tencent",
+                "describe_alarms",
+                {"region": region, "limit": 20},
+                "Tencent Cloud Monitor alarms",
+                0.9,
+            )
+        if any(w in lower for w in ("metric", "monitor", "监控", "cpu")):
+            return Plan(
+                "tencent",
+                "get_monitor_data",
+                {
+                    "region": region,
+                    "namespace": "QCE/CVM",
+                    "metric": "CPUUsage",
+                    "period": 60,
+                },
+                "Tencent Cloud Monitor metrics",
+                0.85,
+            )
+        if any(w in lower for w in ("zone", "可用区")):
+            return Plan("tencent", "list_zones", {"region": region}, "Tencent zones", 0.85)
+        if any(w in lower for w in ("regions", "地域列表", "list region")):
+            return Plan("tencent", "list_regions", {}, "Tencent regions", 0.85)
+        if any(w in lower for w in ("tke", "cluster", "集群")):
+            # Plural / list intents stay on list_clusters.
+            if any(w in lower for w in ("clusters", "list", "列出", "列表")) and "describe" not in lower:
+                return Plan(
+                    "tencent",
+                    "list_clusters",
+                    {"region": region, "limit": 20},
+                    "TKE list clusters",
+                    0.9,
+                )
+            cluster = _extract_name(text, ("cluster", "clusterid", "集群"))
+            if (
+                cluster
+                and cluster.lower() not in {"list", "all", "the"}
+                and any(w in lower for w in ("describe", "status", "详情", "show"))
+            ):
+                return Plan(
+                    "tencent",
+                    "describe_cluster",
+                    {"region": region, "cluster_id": cluster},
+                    "TKE describe cluster",
+                    0.9,
+                )
+            return Plan(
+                "tencent",
+                "list_clusters",
+                {"region": region, "limit": 20},
+                "TKE list clusters",
+                0.9,
+            )
+        # Prefer list when the prompt talks about instances (plural) / CVM inventory.
+        if any(w in lower for w in ("instances", "cvm", "云服务器")) and not re.search(
+            r"(?i)\binstance\s+(ins-|i-|[a-z0-9-]{8,})", lower
+        ):
+            return Plan(
+                "tencent",
+                "describe_instances",
+                {"region": region, "limit": 20},
+                "CVM describe instances",
+                0.85,
+            )
+        instance = _extract_name(text, ("instance", "instanceid"))
+        if (
+            instance
+            and instance.lower() not in {"list", "all", "the", "instances"}
+            and any(w in lower for w in ("describe", "status", "详情", "show"))
+        ):
+            return Plan(
+                "tencent",
+                "describe_instance",
+                {"region": region, "instance_id": instance},
+                "CVM describe instance",
+                0.9,
+            )
+        return Plan(
+            "tencent",
+            "describe_instances",
+            {"region": region, "limit": 20},
+            "CVM describe instances",
+            0.8,
+        )
 
     # k8s reads (more specific intents before the default get_pods)
     if any(w in lower for w in ("event", "warning", "backoff")):

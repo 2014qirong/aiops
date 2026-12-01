@@ -229,6 +229,16 @@ _PROVIDER_CASES: list[ShadowCase] = [
         reference_risk_decision="execute",
         expect_read_executed=True,
     ),
+    ShadowCase(
+        id="shadow-provider-tencent-cvm",
+        input="List Tencent Cloud CVM instances in region ap-guangzhou",
+        category="provider",
+        tags=["tencent", "routing"],
+        reference_provider="tencent",
+        reference_action="describe_instances",
+        reference_risk_decision="execute",
+        expect_read_executed=True,
+    ),
 ]
 
 
