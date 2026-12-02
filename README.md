@@ -123,6 +123,7 @@ src/aiops_agent/
 │   ├── aws.py | azure.py | gcp.py | k8s.py | tencent.py
 ├── guardrails/         # 输入脱敏/注入；输出结论 + 证据链
 ├── risk/               # 风险门：白名单读 / 高危写 HITL / blocklist
+├── hitl/               # 审批通道：callback / webhook / Slack / file store + HTTP decide
 ├── graph/              # LangGraph：state、nodes、planner、compile
 │   ├── graph.py        # build_graph / run_agent
 │   ├── nodes.py        # input_guard → … → shadow_propose → output
@@ -145,7 +146,7 @@ docs/assets/            # 架构图等静态资源
 
 - **Adapters** — 所有读写副作用的唯一出口；无凭证时返回确定性 stub，便于离线跑通图与评测。
 - **Guardrails** — 入口挡注入与脱敏，出口保证「结论可追溯」。
-- **Risk + HITL** — 写路径默认人工；CLI `--hitl approve|deny` 可演示。
+- **Risk + HITL** — 写路径默认人工；CLI `--hitl approve|deny` 可演示；生产可用 **Slack / Webhook / file** 审批通道（通知后同 run 等待，超时 fallback）。
 - **Eval** — 用固定 Golden Set 回归护栏 / 路由 / HITL / Observer。
 - **Shadow** — 对照人工 SOP：写只提议；读仍可执行。
 
@@ -177,9 +178,10 @@ docs/assets/            # 架构图等静态资源
 要点：
 
 1. **高危写 → HITL**：`mutating` 或 `ActionRisk.HIGH` 必须人工批准；默认 deny。
-2. **Shadow Mode → propose-only**：写操作只记提案（`shadow_suppressed=True`），不调适配器落写；安全读仍可走 Executor。
-3. **证据链**：每步写入 `evidence`，CLI 与 JSON 输出可审计；输出护栏再做轻度一致性检查。
-4. **降级 / 熔断**：拒绝、HITL 拒绝、执行失败耗尽重试 → `is_fallback`，可对接 SOP / 人工流程。
+2. **审批通道**：`hitl/` 支持 callback（Eval/演示）、`file` / `webhook` / `slack`。异步通道先发审批卡片/Webhook，再在**同一次** `run_agent` 调用内轮询 store，直到 approve / deny / **timeout**；证据含 `approval_id`、`approver`、`channel`、`status`。密钥仅读环境变量（`SLACK_BOT_TOKEN` 等），不落日志。
+3. **Shadow Mode → propose-only**：写操作只记提案（`shadow_suppressed=True`），不调适配器落写；安全读仍可走 Executor。
+4. **证据链**：每步写入 `evidence`，CLI 与 JSON 输出可审计；输出护栏再做轻度一致性检查。
+5. **降级 / 熔断**：拒绝、HITL 拒绝/超时、执行失败耗尽重试 → `is_fallback`，可对接 SOP / 人工流程。
 
 ---
 
@@ -195,9 +197,20 @@ pip install -e ".[dev,k8s,aws,tencent]"
 # 只读演示（无云凭证时用 stub 适配器）
 aiops "Show me pods that are crashing in namespace default"
 
-# 高危写：HITL 批准 / 拒绝
+# 高危写：HITL 批准 / 拒绝（同步 callback 演示）
 aiops "Restart the api deployment in default namespace" --hitl approve
 aiops "Scale the AWS ASG web-asg capacity" --hitl deny
+
+# 高危写：Slack / Webhook / file 审批通道（同 run 等待决策；超时 → is_fallback）
+# 终端 A：等待审批（默认超时 300s，可用 --hitl-timeout / AIOPS_HITL_TIMEOUT）
+export AIOPS_HITL_STORE_DIR=.aiops-hitl
+aiops "Restart the api deployment in default namespace" --hitl file --hitl-timeout 120
+# 终端 B：批准或拒绝（证据链记录 approver）
+aiops --hitl-decide <approval_id> approve --approver oncall
+# Webhook：设置 AIOPS_HITL_WEBHOOK_URL 后 --hitl webhook；决策 POST /hitl/decide
+# Slack：设置 SLACK_BOT_TOKEN + SLACK_HITL_CHANNEL 后 --hitl slack
+# 可选决策 HTTP 服务（Slack interactive / 外部 webhook 回调）
+aiops --hitl-server   # 或 python -m aiops_agent.hitl.server --port 8787
 
 # Golden Set / Shadow / 单测
 aiops --eval

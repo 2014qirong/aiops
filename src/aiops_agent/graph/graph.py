@@ -92,6 +92,11 @@ def run_agent(
     *,
     registry: AdapterRegistry | None = None,
     hitl_callback: Callable[[dict[str, Any]], bool] | None = None,
+    hitl_channel: Any = None,
+    hitl_store: Any = None,
+    hitl_timeout_sec: float | None = None,
+    run_id: str | None = None,
+    checkpointer: Any = None,
     max_retries: int = 1,
     tracer: Tracer | None = None,
     token_budget: TokenBudget | None = None,
@@ -101,10 +106,18 @@ def run_agent(
 
     When ``shadow_mode`` is True, high-risk/write actions are proposed and
     recorded but never executed; safe read/low-risk actions may still run.
+
+    HITL: pass ``hitl_callback`` (legacy sync) and/or ``hitl_channel``
+    (``slack`` / ``webhook`` / ``file`` / channel instance). Async channels
+    block the same invoke until approve/deny/timeout (resume-in-run).
+    Optional ``checkpointer`` is forwarded to ``build_graph`` for persistence.
     """
+    from uuid import uuid4
+
     registry = registry or DEFAULT_REGISTRY
     tracer = tracer or NoOpTracer()
     budget = token_budget or TokenBudget()
+    run_id = run_id or uuid4().hex
 
     span = tracer.start_span("aiops.run", input_preview=user_input[:120])
     estimated = budget.estimate(user_input)
@@ -116,15 +129,20 @@ def run_agent(
             "conclusion": "Token budget exceeded before planning",
             "evidence": [],
             "token_used": budget.used,
+            "run_id": run_id,
         }
 
-    app = build_graph(registry=registry)
+    app = build_graph(registry=registry, checkpointer=checkpointer)
     initial: AgentState = {
         "raw_input": user_input,
         "retry_count": 0,
         "max_retries": max_retries,
         "evidence": [],
         "hitl_callback": hitl_callback,
+        "hitl_channel": hitl_channel,
+        "hitl_store": hitl_store,
+        "hitl_timeout_sec": hitl_timeout_sec,
+        "run_id": run_id,
         "is_fallback": False,
         "blocked": False,
         "should_retry": False,
@@ -132,12 +150,16 @@ def run_agent(
         "shadow_proposed": False,
         "shadow_suppressed": False,
     }
-    final: AgentState = app.invoke(initial)
+    invoke_cfg: dict[str, Any] = {}
+    if checkpointer is not None:
+        invoke_cfg["configurable"] = {"thread_id": run_id}
+    final: AgentState = app.invoke(initial, config=invoke_cfg or None)
     tracer.event(
         "aiops.completed",
         risk=final.get("risk_decision"),
         fallback=final.get("is_fallback"),
         shadow=shadow_mode,
+        hitl_status=final.get("hitl_status"),
     )
     tracer.end_span(span, status="ok")
 
@@ -155,6 +177,10 @@ def run_agent(
         "is_fallback": bool(final.get("is_fallback")),
         "hitl_required": bool(final.get("requires_hitl")),
         "hitl_approved": final.get("hitl_approved"),
+        "hitl_approval_id": final.get("hitl_approval_id"),
+        "hitl_approver": final.get("hitl_approver"),
+        "hitl_status": final.get("hitl_status"),
+        "run_id": final.get("run_id") or run_id,
         "blocked": bool(final.get("blocked")),
         "execution_result": final.get("execution_result"),
         "observer_notes": final.get("observer_notes"),
