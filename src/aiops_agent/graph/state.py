@@ -33,6 +33,13 @@ class AgentState(TypedDict, total=False):
     # HITL
     hitl_approved: bool | None
     hitl_callback: Any  # callable[[dict], bool] | None
+    hitl_channel: Any  # HitlChannel | None — Slack / webhook / file / callback
+    hitl_store: Any  # ApprovalStore | None
+    hitl_timeout_sec: float | None
+    hitl_approval_id: str | None
+    hitl_approver: str | None
+    hitl_status: str | None  # pending|approved|denied|timeout
+    run_id: str | None
 
     # Execution
     execution_result: dict[str, Any]

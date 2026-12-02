@@ -138,36 +138,83 @@ def risk_gate_node(
 def hitl_node(state: AgentState) -> dict[str, Any]:
     """Human-in-the-loop approval for high-risk writes.
 
-    Uses optional `hitl_callback` on state; defaults to deny (safe).
+    Prefer ``hitl_channel`` (Slack / webhook / file / callback). Falls back to
+    legacy ``hitl_callback`` (sync approve/deny). Missing channel+callback → deny.
+    Async channels notify then poll the approval store until decided or timeout;
+    that keeps the same ``run_agent`` invoke (resume-in-run).
     """
+    from aiops_agent.hitl import (
+        CallbackChannel,
+        build_channel,
+        default_store,
+        request_and_wait,
+    )
+
     callback: HitlCallback | None = state.get("hitl_callback")
-    payload = {
-        "provider": state.get("provider"),
-        "action": state.get("action"),
-        "params": state.get("action_params") or {},
-        "risk_reason": state.get("risk_reason"),
+    channel = state.get("hitl_channel")
+    store = state.get("hitl_store")
+    if store is None:
+        # File store when Slack/webhook/file so CLI/HTTP can decide cross-process.
+        channel_name = ""
+        if isinstance(channel, str):
+            channel_name = channel.strip().lower()
+        elif channel is not None:
+            channel_name = str(getattr(channel, "name", "") or "")
+        prefer_file = channel_name in {"slack", "webhook", "file"}
+        store = default_store(prefer_file=prefer_file)
+
+    if channel is None:
+        channel = CallbackChannel(callback)
+    elif isinstance(channel, str):
+        channel = build_channel(channel, store=store, callback=callback)
+
+    timeout = state.get("hitl_timeout_sec")
+    decision = request_and_wait(
+        channel=channel,
+        store=store,
+        provider=state.get("provider"),
+        action=state.get("action"),
+        params=state.get("action_params") or {},
+        risk_reason=state.get("risk_reason"),
+        prompt_preview=(state.get("sanitized_input") or state.get("raw_input") or "")[:240],
+        run_id=state.get("run_id"),
+        timeout_sec=timeout,
+    )
+    approved = bool(decision.approved)
+    detail = {
+        "approved": approved,
+        "approval_id": decision.approval_id,
+        "status": decision.status,
+        "channel": decision.channel,
+        "approver": decision.approver,
+        "reason": decision.reason,
+        "decided_at": decision.decided_at,
+        "request": decision.request,
     }
-    approved = False
-    if callable(callback):
-        approved = bool(callback(payload))
     evidence = _append_evidence(
         state,
         EvidenceItem(
             step="hitl",
             provider=state.get("provider"),
             action=state.get("action"),
-            detail={"approved": approved, "payload": payload},
+            detail=detail,
             ok=approved,
         ),
     )
     updates: dict[str, Any] = {
         "hitl_approved": approved,
+        "hitl_approval_id": decision.approval_id,
+        "hitl_approver": decision.approver,
+        "hitl_status": decision.status,
         "evidence": evidence,
     }
     if not approved:
         updates["is_fallback"] = True
         updates["risk_decision"] = RiskDecision.FALLBACK.value
-        updates["risk_reason"] = "HITL denied or no approver configured"
+        if decision.status == "timeout":
+            updates["risk_reason"] = decision.reason or "HITL timed out"
+        else:
+            updates["risk_reason"] = decision.reason or "HITL denied or no approver configured"
     return updates
 
 
