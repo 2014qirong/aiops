@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>腾讯云告警分析 · 近 7 天</title>
+<style>
+:root {
+  --bg: #f4f6f8;
+  --bg-elev: #ffffff;
+  --ink: #1a2332;
+  --muted: #5b6b7c;
+  --line: #d7dee7;
+  --brand: #0f6e56;
+  --brand-soft: #e6f4ef;
+  --warn: #b45309;
+  --warn-soft: #fff7ed;
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --ok: #067647;
+  --ok-soft: #ecfdf3;
+  --accent: #1d4e89;
+  --accent-soft: #eef3f9;
+  --shadow: 0 1px 2px rgba(26,35,50,.06), 0 8px 24px rgba(26,35,50,.04);
+  --radius: 12px;
+  --font: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, #e8f2ec 0%, transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, #e8eef6 0%, transparent 50%),
+    var(--bg);
+  line-height: 1.55;
+}
+a { color: var(--accent); }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 64px; }
+header.hero {
+  background: linear-gradient(135deg, #0f6e56 0%, #1a5f7a 55%, #1d4e89 100%);
+  color: #f7fbf9;
+  border-radius: 18px;
+  padding: 28px 28px 24px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+header.hero::after {
+  content: "";
+  position: absolute; inset: auto -40px -60px auto;
+  width: 220px; height: 220px; border-radius: 50%;
+  background: rgba(255,255,255,.08);
+}
+.eyebrow {
+  font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+  opacity: .85; margin: 0 0 8px; font-weight: 600;
+}
+h1 {
+  margin: 0 0 8px; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700;
+  letter-spacing: -.02em;
+}
+.sub { margin: 0; opacity: .92; max-width: 52ch; font-size: 0.98rem; }
+.meta {
+  display: flex; flex-wrap: wrap; gap: 10px 18px;
+  margin-top: 18px; font-size: 13px; opacity: .9;
+}
+.meta span { display: inline-flex; align-items: center; gap: 6px; }
+.meta code {
+  font-family: var(--mono); background: rgba(0,0,0,.18);
+  padding: 2px 6px; border-radius: 4px; font-size: 12px;
+}
+nav.toc {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 8px;
+}
+nav.toc a {
+  text-decoration: none; color: var(--muted); background: var(--bg-elev);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 6px 12px; font-size: 13px;
+  transition: border-color .15s, color .15s, transform .15s;
+}
+nav.toc a:hover { color: var(--brand); border-color: var(--brand); transform: translateY(-1px); }
+.grid {
+  display: grid; gap: 14px;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 18px 0 8px;
+}
+@media (max-width: 900px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+.kpi {
+  background: var(--bg-elev); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px 16px 14px; box-shadow: var(--shadow);
+}
+.kpi .label { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+.kpi .value { font-size: 1.75rem; font-weight: 700; letter-spacing: -.03em; margin: 0; }
+.kpi .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.kpi.warn { border-color: #f5c9a6; background: linear-gradient(180deg, var(--warn-soft), #fff); }
+.kpi.danger { border-color: #f3b4ae; background: linear-gradient(180deg, var(--danger-soft), #fff); }
+.kpi.ok { border-color: #a6e3bf; background: linear-gradient(180deg, var(--ok-soft), #fff); }
+section.card {
+  background: var(--bg-elev); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 20px 22px; margin-top: 16px;
+  box-shadow: var(--shadow);
+}
+section.card h2 {
+  margin: 0 0 6px; font-size: 1.15rem; letter-spacing: -.01em;
+}
+section.card .lead { margin: 0 0 14px; color: var(--muted); font-size: 0.95rem; }
+.callout {
+  border-left: 4px solid var(--brand); background: var(--brand-soft);
+  padding: 12px 14px; border-radius: 0 10px 10px 0; margin: 12px 0 0;
+}
+.callout.danger { border-left-color: var(--danger); background: var(--danger-soft); }
+.callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+.callout strong { color: var(--ink); }
+.charts {
+  display: grid; gap: 16px; grid-template-columns: 1.2fr 1fr;
+}
+@media (max-width: 800px) { .charts { grid-template-columns: 1fr; } }
+.chart-box {
+  border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 8px;
+  background: #fafbfc;
+}
+.chart-box h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+svg .bar { fill: var(--brand); }
+svg .bar.accent { fill: var(--accent); }
+svg .axis { fill: var(--muted); font-size: 10px; font-family: var(--font); }
+svg .val { fill: var(--ink); font-size: 11px; font-weight: 600; font-family: var(--font); }
+table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+}
+th, td {
+  text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+th {
+  font-size: 12px; color: var(--muted); font-weight: 600;
+  background: #f7f9fb; position: sticky; top: 0;
+}
+code { font-family: var(--mono); font-size: 12px; }
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; letter-spacing: .02em;
+}
+.badge.ok { background: var(--ok-soft); color: var(--ok); }
+.badge.alarm { background: var(--danger-soft); color: var(--danger); }
+.table-scroll { overflow-x: auto; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.dist {
+  display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr);
+}
+@media (max-width: 700px) { .dist { grid-template-columns: 1fr; } }
+.pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pill {
+  background: var(--accent-soft); color: var(--accent);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px;
+}
+.pill strong { display: block; font-size: 15px; color: var(--ink); }
+ol.recs { margin: 8px 0 0; padding-left: 1.2rem; }
+ol.recs li { margin: 8px 0; }
+footer {
+  margin-top: 28px; color: var(--muted); font-size: 12px;
+  border-top: 1px dashed var(--line); padding-top: 14px;
+}
+.progress {
+  height: 8px; background: #e8edf2; border-radius: 999px; overflow: hidden; margin-top: 6px;
+}
+.progress > i { display: block; height: 100%; background: var(--brand); border-radius: 999px; }
+.progress > i.danger { background: var(--danger); }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.kpi, section.card { animation: rise .45s ease both; }
+.kpi:nth-child(2) { animation-delay: .05s; }
+.kpi:nth-child(3) { animation-delay: .1s; }
+.kpi:nth-child(4) { animation-delay: .15s; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">腾讯云 · 云监控 · 只读分析</p>
+    <h1>近 7 天告警分析</h1>
+    <p class="sub">主噪声仍是资金库 CVM 内存贴边自愈；新增 JDE 银企回单机磁盘持续超阈，需优先处置。</p>
+    <div class="meta">
+      <span>生成：<strong>2026-12-02 10:36:40 Asia/Shanghai</strong></span>
+      <span>窗口：<code>2026-11-25T10:36:40</code> → <code>2026-12-02T10:36:40</code></span>
+      <span>数据源：DescribeAlarmHistories（live）</span>
+      <span>适配器：ok / stub=False / total=13</span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="目录">
+    <a href="#summary">结论摘要</a>
+    <a href="#dist">总量与分布</a>
+    <a href="#timeline">按日/时段</a>
+    <a href="#noisy">最吵策略与资源</a>
+    <a href="#detail">明细表</a>
+    <a href="#recs">建议</a>
+  </nav>
+
+  <div class="grid" id="summary">
+    <div class="kpi">
+      <p class="label">告警总数</p>
+      <p class="value">13</p>
+      <p class="hint">近 30 天对照：26</p>
+    </div>
+    <div class="kpi danger">
+      <p class="label">仍在 ALARM</p>
+      <p class="value">1</p>
+      <p class="hint">JDE 磁盘 &gt;90% · ≥740 分钟</p>
+    </div>
+    <div class="kpi ok">
+      <p class="label">已恢复 OK</p>
+      <p class="value">12</p>
+      <p class="hint">资金库 MemUsage 短时自愈</p>
+    </div>
+    <div class="kpi warn">
+      <p class="label">主噪声占比</p>
+      <p class="value">12/13</p>
+      <p class="hint">资金策略 · MemUsage&gt;80%</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>结论摘要</h2>
+    <p class="lead">窗口内共 13 条指标告警，全部来自 <code>cvm_device</code>。其中 12 条为资金管理系统生产库内存贴边噪声并已恢复；1 条为 JDE 银企电子回单服务器磁盘超阈且<strong>截至窗口结束仍未恢复</strong>。</p>
+    <div class="callout danger">
+      <strong>优先处置：</strong> <code>ins-5ectuir0</code>（JDE-生产-银企电子回单服务器）磁盘利用率 90.016%，自 2026-12-01 22:16 起持续 ALARM。清理/扩容优先于阈值调优。
+    </div>
+    <div class="callout warn">
+      <strong>降噪机会：</strong> <code>ins-m6nekklo</code> MemUsage 观测值 80.02% – 83.47%，相对 80% 阈值贴边，持续 5–49 分钟后自愈——建议上调阈值或改用可用内存类指标。
+    </div>
+  </section>
+
+  <section class="card" id="dist">
+    <h2>总量与分布</h2>
+    <p class="lead">状态 / 策略 / 指标高度集中；地域与命名空间无扩散。</p>
+    <div class="dist">
+      <div>
+        <h3 style="margin:0 0 8px;font-size:13px;color:var(--muted)">状态</h3>
+        <div>OK 12 / ALARM 1</div>
+        <div class="progress"><i style="width:92.3%"></i></div>
+        <div class="progress" style="margin-top:4px"><i class="danger" style="width:7.7%"></i></div>
+      </div>
+      <div>
+        <h3 style="margin:0 0 8px;font-size:13px;color:var(--muted)">策略</h3>
+        <div>资金管理系统告警策略 12（92%）</div>
+        <div class="progress"><i style="width:92%"></i></div>
+        <div style="margin-top:6px">JDE系统告警策略 1（8%）</div>
+        <div class="progress"><i class="danger" style="width:8%"></i></div>
+      </div>
+    </div>
+    <div class="pill-row">
+      <div class="pill"><strong>METRIC 100%</strong>类型</div>
+      <div class="pill"><strong>cvm_device 100%</strong>产品</div>
+      <div class="pill"><strong>级别字段空</strong>未配分层阈值</div>
+      <div class="pill"><strong>SMS + EMAIL</strong>通知</div>
+      <div class="pill"><strong>CAM 无缺口</strong>历史/策略可读</div>
+    </div>
+  </section>
+
+  <section class="card" id="timeline">
+    <h2>按日 / 时段</h2>
+    <p class="lead">工作日反复出现；周末（11-28、11-29）为 0。晚高峰 17–19 点占多数首次触发。</p>
+    <div class="charts">
+      <div class="chart-box">
+        <h3>按日（Asia/Shanghai）</h3>
+        <svg viewBox="0 0 502 120" role="img" aria-label="按日告警次数"><rect class="bar" x="28" y="76" width="48" height="16" rx="4"/><text class="axis" x="52.0" y="112" text-anchor="middle">11-25</text><text class="val" x="52.0" y="72" text-anchor="middle">1</text><rect class="bar" x="86" y="60" width="48" height="32" rx="4"/><text class="axis" x="110.0" y="112" text-anchor="middle">11-26</text><text class="val" x="110.0" y="56" text-anchor="middle">2</text><rect class="bar" x="144" y="60" width="48" height="32" rx="4"/><text class="axis" x="168.0" y="112" text-anchor="middle">11-27</text><text class="val" x="168.0" y="56" text-anchor="middle">2</text><rect class="bar" x="202" y="92" width="48" height="0" rx="4"/><text class="axis" x="226.0" y="112" text-anchor="middle">11-28</text><rect class="bar" x="260" y="92" width="48" height="0" rx="4"/><text class="axis" x="284.0" y="112" text-anchor="middle">11-29</text><rect class="bar" x="318" y="44" width="48" height="48" rx="4"/><text class="axis" x="342.0" y="112" text-anchor="middle">11-30</text><text class="val" x="342.0" y="40" text-anchor="middle">3</text><rect class="bar" x="376" y="12" width="48" height="80" rx="4"/><text class="axis" x="400.0" y="112" text-anchor="middle">12-01</text><text class="val" x="400.0" y="8" text-anchor="middle">5</text><rect class="bar" x="434" y="92" width="48" height="0" rx="4"/><text class="axis" x="458.0" y="112" text-anchor="middle">12-02</text></svg>
+      </div>
+      <div class="chart-box">
+        <h3>首次触发小时分布</h3>
+        <svg viewBox="0 0 268 120" role="img" aria-label="按小时首次触发次数"><rect class="bar accent" x="28" y="60" width="36" height="32" rx="4"/><text class="axis" x="46.0" y="112" text-anchor="middle">11</text><text class="val" x="46.0" y="56" text-anchor="middle">2</text><rect class="bar accent" x="74" y="76" width="36" height="16" rx="4"/><text class="axis" x="92.0" y="112" text-anchor="middle">17</text><text class="val" x="92.0" y="72" text-anchor="middle">1</text><rect class="bar accent" x="120" y="12" width="36" height="80" rx="4"/><text class="axis" x="138.0" y="112" text-anchor="middle">18</text><text class="val" x="138.0" y="8" text-anchor="middle">5</text><rect class="bar accent" x="166" y="60" width="36" height="32" rx="4"/><text class="axis" x="184.0" y="112" text-anchor="middle">19</text><text class="val" x="184.0" y="56" text-anchor="middle">2</text><rect class="bar accent" x="212" y="44" width="36" height="48" rx="4"/><text class="axis" x="230.0" y="112" text-anchor="middle">22</text><text class="val" x="230.0" y="40" text-anchor="middle">3</text></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="noisy">
+    <h2>最吵策略与资源</h2>
+    <p class="lead">Top 策略仍是资金管理系统告警策略；新增 JDE 磁盘告警虽只 1 次，但状态更严重。</p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>排名</th><th>策略</th><th>PolicyId</th><th>次数</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>资金管理系统告警策略</td><td><code>policy-edce89ab</code></td><td>12</td><td>MemUsage&gt;80% 短时自愈噪声</td></tr>
+          <tr><td>2</td><td>JDE系统告警策略</td><td><code>policy-2fz744th</code></td><td>1</td><td><span class="badge alarm">ALARM</span> 磁盘持续超阈</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-scroll" style="margin-top:14px">
+      <table>
+        <thead>
+          <tr><th>资源</th><th>名称</th><th>次数</th><th>观测值</th><th>持续</th><th>状态</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>ins-m6nekklo</code></td>
+            <td>资金管理系统-生产-数据库服务</td>
+            <td>12</td>
+            <td>80.02% – 83.47%</td>
+            <td>5–49 分钟</td>
+            <td><span class="badge ok">OK</span></td>
+          </tr>
+          <tr>
+            <td><code>ins-5ectuir0</code></td>
+            <td>JDE-生产-银企电子回单服务器</td>
+            <td>1</td>
+            <td>90.016%</td>
+            <td>≥740 分钟</td>
+            <td><span class="badge alarm">ALARM</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="detail">
+    <h2>明细表</h2>
+    <p class="lead">按首次发生时间排序（Asia/Shanghai）。不含密钥与完整凭证信息。</p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>首次</th><th>恢复</th><th>持续(分)</th><th>状态</th>
+            <th>观测值</th><th>实例</th><th>规则</th><th>策略</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>2026-11-25 18:43:00</td><td>2026-11-25 19:12:00</td><td>29</td><td><span class='badge ok'>OK</span></td><td>83.472%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>2</td><td>2026-11-26 11:15:00</td><td>2026-11-26 11:38:00</td><td>23</td><td><span class='badge ok'>OK</span></td><td>82.010%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>3</td><td>2026-11-26 18:38:00</td><td>2026-11-26 19:04:00</td><td>26</td><td><span class='badge ok'>OK</span></td><td>81.574%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>4</td><td>2026-11-27 18:57:00</td><td>2026-11-27 19:26:00</td><td>29</td><td><span class='badge ok'>OK</span></td><td>82.014%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>5</td><td>2026-11-27 22:19:00</td><td>2026-11-27 22:32:00</td><td>13</td><td><span class='badge ok'>OK</span></td><td>80.407%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>6</td><td>2026-11-30 11:23:00</td><td>2026-11-30 11:37:00</td><td>14</td><td><span class='badge ok'>OK</span></td><td>80.022%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>7</td><td>2026-11-30 18:42:00</td><td>2026-11-30 19:04:00</td><td>22</td><td><span class='badge ok'>OK</span></td><td>81.132%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>8</td><td>2026-11-30 19:09:00</td><td>2026-11-30 19:58:00</td><td>49</td><td><span class='badge ok'>OK</span></td><td>82.952%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>9</td><td>2026-12-01 17:41:00</td><td>2026-12-01 18:03:00</td><td>22</td><td><span class='badge ok'>OK</span></td><td>80.545%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>10</td><td>2026-12-01 18:43:00</td><td>2026-12-01 18:55:00</td><td>12</td><td><span class='badge ok'>OK</span></td><td>80.207%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>11</td><td>2026-12-01 19:07:00</td><td>2026-12-01 19:37:00</td><td>30</td><td><span class='badge ok'>OK</span></td><td>83.280%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>12</td><td>2026-12-01 22:08:00</td><td>2026-12-01 22:13:00</td><td>5</td><td><span class='badge ok'>OK</span></td><td>80.043%</td><td><code>ins-m6nekklo</code></td><td>内存利用率 &gt; 80%</td><td>资金管理系统告警策略</td></tr><tr><td>13</td><td>2026-12-01 22:16:00</td><td>未恢复</td><td>≥740</td><td><span class='badge alarm'>ALARM</span></td><td>90.016%</td><td><code>ins-5ectuir0</code></td><td>磁盘利用率 &gt; 90%</td><td>JDE系统告警策略</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="recs">
+    <h2>建议下一步</h2>
+    <ol class="recs">
+      <li><strong>立即处理 JDE 磁盘：</strong>排查 <code>ins-5ectuir0</code> 占用（日志/临时文件/回单归档），清理或扩容；该告警不宜当误报。</li>
+      <li><strong>资金库降噪：</strong>将 <code>ins-m6nekklo</code> MemUsage 阈值调至 85–90%，或改用可用内存/进程内存指标；避免数据库机裸用含 cache 利用率。</li>
+      <li><strong>拉长持续周期 / 通知收敛：</strong>资金策略 ContinuePeriod=5 偏敏感；JDE NoticeFrequency=0 在持续 ALARM 时易刷屏。</li>
+      <li><strong>补严重级别：</strong>配置 Remind/Warn/Serious，使磁盘持续超阈优先于贴边内存噪声路由。</li>
+      <li><strong>通知渠道：</strong>评估 SMS+EMAIL 双通道对贴边告警是否过扰；短时自愈可聚合或单通道。</li>
+    </ol>
+  </section>
+
+  <footer>
+    数据来自腾讯云 Monitor 只读 API（live）。地域与密钥已脱敏；本页为静态嵌入数据，无外部请求、无 SecretId/SecretKey。
+    复跑：仓库 <code>aiops</code> · <code>pip install -e '.[tencent]'</code> · <code>AIOPS_TENCENT_MODE=live</code>。
+  </footer>
+</div>
+</body>
+</html>
