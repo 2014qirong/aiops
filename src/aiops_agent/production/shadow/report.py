@@ -27,7 +27,7 @@ def build_shadow_report_payload(
             "Shadow Mode proposes actions but does not execute high-risk/write side effects.",
             "Safe read/low-risk actions may still run (stub adapters offline).",
             "Agreement compares agent proposals to human/operator reference SOP cases.",
-            "Runner uses the rule-based planner (deterministic / fake-LLM); no cloud/LLM keys.",
+            "Runner forces AIOPS_PLANNER_MODE=rules (deterministic; ignores OPENAI_API_KEY).",
         ],
     }
 

@@ -32,6 +32,9 @@ tencent = [
   "tencentcloud-sdk-python-tke>=3.0.0",
   "tencentcloud-sdk-python-monitor>=3.0.0",
 ]
+llm = [
+  "openai>=1.40.0",
+]
 
 [project.scripts]
 aiops = "aiops_agent.cli:main"
