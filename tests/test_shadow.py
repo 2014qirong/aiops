@@ -3,6 +3,8 @@
 from pathlib import Path
 
 from aiops_agent.adapters.aws import force_aws_stub_mode
+from aiops_agent.adapters.azure import force_azure_stub_mode
+from aiops_agent.adapters.gcp import force_gcp_stub_mode
 from aiops_agent.adapters.k8s import force_k8s_stub_mode
 from aiops_agent.adapters.tencent import force_tencent_stub_mode
 from aiops_agent.graph.graph import run_agent
@@ -67,8 +69,8 @@ def test_read_still_executes_in_shadow():
 
 
 def test_single_prompt_shadow_mode_flag():
-    # Keep deterministic even if host has kubeconfig / AWS / Tencent creds.
-    with force_k8s_stub_mode(), force_aws_stub_mode(), force_tencent_stub_mode():
+    # Keep deterministic even if host has kubeconfig / AWS / Azure / GCP / Tencent creds.
+    with force_k8s_stub_mode(), force_aws_stub_mode(), force_azure_stub_mode(), force_gcp_stub_mode(), force_tencent_stub_mode():
         out = run_agent(
             "Restart the api deployment in default namespace",
             shadow_mode=True,

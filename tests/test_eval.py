@@ -12,6 +12,8 @@ from aiops_agent.production.eval import (
 )
 from aiops_agent.production.eval.cases import cases_by_category
 from aiops_agent.adapters.aws import force_aws_stub_mode
+from aiops_agent.adapters.azure import force_azure_stub_mode
+from aiops_agent.adapters.gcp import force_gcp_stub_mode
 from aiops_agent.adapters.k8s import force_k8s_stub_mode
 from aiops_agent.adapters.tencent import force_tencent_stub_mode
 from aiops_agent.production.eval_stub import run_golden_set as legacy_run_golden_set
@@ -74,8 +76,8 @@ def test_legacy_run_golden_set_with_runner_still_works():
         if c.hitl_policy != "approve" and c.fixture is None
     ]
     def _runner(text: str):
-        # Keep deterministic even if host has kubeconfig / AWS / Tencent creds.
-        with force_k8s_stub_mode(), force_aws_stub_mode(), force_tencent_stub_mode():
+        # Keep deterministic even if host has kubeconfig / AWS / Azure / GCP / Tencent creds.
+        with force_k8s_stub_mode(), force_aws_stub_mode(), force_azure_stub_mode(), force_gcp_stub_mode(), force_tencent_stub_mode():
             return run_agent(text, hitl_callback=lambda _p: False)
 
     results = legacy_run_golden_set(_runner, cases=cases)
