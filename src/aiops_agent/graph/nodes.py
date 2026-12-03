@@ -13,6 +13,7 @@ from aiops_agent.graph.state import AgentState
 from aiops_agent.guardrails.input_guard import apply_input_guardrails
 from aiops_agent.guardrails.output_guard import EvidenceItem, build_output
 from aiops_agent.risk.gate import RiskDecision, assess_risk
+from aiops_agent.runbooks import build_fallback_sop, is_generic_sop
 
 
 HitlCallback = Callable[[dict[str, Any]], bool]
@@ -310,16 +311,10 @@ def executor_node(
 
 
 def fallback_node(state: AgentState) -> dict[str, Any]:
-    """Degrade / circuit-break path — emit SOP guidance without mutating systems."""
-    sop = {
-        "title": "Manual SOP fallback",
-        "steps": [
-            "Acknowledge the alert in the on-call channel",
-            "Inspect dashboards / logs for the affected service",
-            "Apply the documented runbook; escalate if MTTR budget is exceeded",
-        ],
-        "reason": state.get("risk_reason") or state.get("block_reason") or "circuit break",
-    }
+    """Degrade / circuit-break path — emit typed SOP when fault matches a runbook."""
+    sop = build_fallback_sop(state)
+    fault = sop.get("fault_type") or "unknown"
+    runbook_id = sop.get("runbook_id") or "generic-manual"
     evidence = _append_evidence(
         state,
         EvidenceItem(
@@ -333,7 +328,10 @@ def fallback_node(state: AgentState) -> dict[str, Any]:
         "execution_ok": True,
         "execution_result": {"sop": sop, "mode": "fallback"},
         "evidence": evidence,
-        "observer_notes": "Entered degrade/circuit-break path (is_fallback=True)",
+        "observer_notes": (
+            f"Entered degrade/circuit-break path (is_fallback=True); "
+            f"runbook={runbook_id} fault_type={fault}"
+        ),
     }
 
 
@@ -424,9 +422,18 @@ def output_node(state: AgentState) -> dict[str, Any]:
             or "Degraded: unable to complete remediation; follow manual SOP."
         )
     elif state.get("is_fallback"):
-        conclusion = (
-            "Fallback/circuit-break engaged. Manual SOP issued; no mutating cloud action executed."
-        )
+        sop = (state.get("execution_result") or {}).get("sop") or {}
+        if sop and not is_generic_sop(sop):
+            conclusion = (
+                f"Fallback/circuit-break engaged. Typed runbook "
+                f"{sop.get('runbook_id')} ({sop.get('fault_type')}) issued; "
+                "no mutating cloud action executed."
+            )
+        else:
+            conclusion = (
+                "Fallback/circuit-break engaged. Manual SOP issued; "
+                "no mutating cloud action executed."
+            )
     elif state.get("execution_ok"):
         provider = state.get("provider")
         action = state.get("action")
