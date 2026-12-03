@@ -1,0 +1,59 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"KubePodCrashLooping\"}",
+  "status": "firing",
+  "receiver": "aiops",
+  "groupLabels": {
+    "alertname": "KubePodCrashLooping"
+  },
+  "commonLabels": {
+    "alertname": "KubePodCrashLooping",
+    "namespace": "payments",
+    "severity": "critical",
+    "service": "checkout-api"
+  },
+  "commonAnnotations": {
+    "summary": "Pod is crash looping"
+  },
+  "externalURL": "http://alertmanager.example:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "KubePodCrashLooping",
+        "namespace": "payments",
+        "severity": "critical",
+        "service": "checkout-api",
+        "pod": "checkout-api-7d9f8c-abc12",
+        "instance": "10.0.1.11:8080"
+      },
+      "annotations": {
+        "summary": "Pod checkout-api is crash looping",
+        "description": "container restart count > 5 in 10m"
+      },
+      "startsAt": "2026-03-01T04:10:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example/graph?g0.expr=kube_pod_container_status_waiting_reason",
+      "fingerprint": "fp-crash-1"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "KubePodCrashLooping",
+        "namespace": "payments",
+        "severity": "critical",
+        "service": "checkout-api",
+        "pod": "checkout-api-7d9f8c-def34",
+        "instance": "10.0.1.12:8080"
+      },
+      "annotations": {
+        "summary": "Pod checkout-api is crash looping",
+        "description": "container restart count > 5 in 10m"
+      },
+      "startsAt": "2026-03-01T04:11:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "http://prometheus.example/graph?g0.expr=kube_pod_container_status_waiting_reason",
+      "fingerprint": "fp-crash-2"
+    }
+  ]
+}

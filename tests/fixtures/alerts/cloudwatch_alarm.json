@@ -1,0 +1,14 @@
+{
+  "AlarmName": "prod-api-cpu-high",
+  "AlarmDescription": "API ASG CPU > 80%",
+  "AWSRegion": "us-east-1",
+  "NewStateValue": "ALARM",
+  "NewStateReason": "Threshold Crossed: 1 datapoint [91.0 > 80.0]",
+  "StateChangeTime": "2026-03-01T06:00:00.000+0000",
+  "AlarmArn": "arn:aws:cloudwatch:us-east-1:123456789012:alarm:prod-api-cpu-high",
+  "Trigger": {
+    "Dimensions": [
+      {"name": "AutoScalingGroupName", "value": "api-asg"}
+    ]
+  }
+}

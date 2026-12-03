@@ -1,0 +1,101 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"HighCPU\"}",
+  "status": "firing",
+  "receiver": "aiops",
+  "groupLabels": {
+    "alertname": "HighCPU"
+  },
+  "commonLabels": {
+    "alertname": "HighCPU",
+    "namespace": "default",
+    "severity": "warning",
+    "job": "node"
+  },
+  "commonAnnotations": {
+    "summary": "CPU usage high"
+  },
+  "externalURL": "http://alertmanager.example:9093",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighCPU",
+        "namespace": "default",
+        "severity": "warning",
+        "job": "node",
+        "instance": "node-a:9100"
+      },
+      "annotations": {
+        "summary": "CPU > 90% on node-a"
+      },
+      "startsAt": "2026-03-01T05:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "fp-cpu-a"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighCPU",
+        "namespace": "default",
+        "severity": "warning",
+        "job": "node",
+        "instance": "node-a:9100"
+      },
+      "annotations": {
+        "summary": "CPU > 90% on node-a"
+      },
+      "startsAt": "2026-03-01T05:01:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "fp-cpu-a"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighCPU",
+        "namespace": "default",
+        "severity": "warning",
+        "job": "node",
+        "instance": "node-a:9100"
+      },
+      "annotations": {
+        "summary": "CPU > 90% on node-a (repeat)"
+      },
+      "startsAt": "2026-03-01T05:02:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "fp-cpu-a"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighCPU",
+        "namespace": "default",
+        "severity": "warning",
+        "job": "node",
+        "instance": "node-b:9100"
+      },
+      "annotations": {
+        "summary": "CPU > 90% on node-b"
+      },
+      "startsAt": "2026-03-01T05:00:30Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "fp-cpu-b"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighCPU",
+        "namespace": "default",
+        "severity": "warning",
+        "job": "node",
+        "instance": "node-b:9100"
+      },
+      "annotations": {
+        "summary": "CPU > 90% on node-b (repeat)"
+      },
+      "startsAt": "2026-03-01T05:01:30Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "fingerprint": "fp-cpu-b"
+    }
+  ]
+}
