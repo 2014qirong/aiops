@@ -65,11 +65,87 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="With a prompt: run one turn in shadow mode (writes suppressed)",
     )
+    parser.add_argument(
+        "--ingest-alerts",
+        metavar="FILE",
+        help=(
+            "Normalize + cluster/dedupe an Alertmanager (or thin cloud) webhook "
+            "JSON file into one incident-shaped Agent input"
+        ),
+    )
+    parser.add_argument(
+        "--alert-source",
+        default=None,
+        help="Optional source override for --ingest-alerts: alertmanager|cloudwatch|tencent|generic",
+    )
+    parser.add_argument(
+        "--alert-run",
+        action="store_true",
+        help="With --ingest-alerts: also run the agent on the derived prompt",
+    )
+    parser.add_argument(
+        "--alert-server",
+        action="store_true",
+        help="Serve Alertmanager-compatible webhook (POST /webhook/alerts)",
+    )
+    parser.add_argument(
+        "--alert-host",
+        default="127.0.0.1",
+        help="Bind host for --alert-server (default: 127.0.0.1)",
+    )
+    parser.add_argument(
+        "--alert-port",
+        type=int,
+        default=9095,
+        help="Bind port for --alert-server (default: 9095)",
+    )
     parser.add_argument("--json", action="store_true", help="Emit full JSON result")
     args = parser.parse_args(argv)
 
     if args.catalog:
         print(json.dumps(DEFAULT_REGISTRY.catalog(), indent=2))
+        return 0
+
+    if args.alert_server:
+        from aiops_agent.alerts.server import serve_alert_webhook
+
+        serve_alert_webhook(host=args.alert_host, port=args.alert_port)
+        return 0
+
+    if args.ingest_alerts:
+        from aiops_agent.alerts.pipeline import ingest_alert_file
+
+        incident_input = ingest_alert_file(args.ingest_alerts, source=args.alert_source)
+        payload = incident_input.to_dict()
+        if args.alert_run:
+            hitl_cb = None
+            if args.hitl == "approve":
+                hitl_cb = _approve_all
+            elif args.hitl == "deny":
+                hitl_cb = _deny_all
+            from aiops_agent.production.shadow import shadow_enabled
+
+            use_shadow = bool(args.shadow_prompt) or shadow_enabled()
+            agent_result = run_agent(
+                incident_input.prompt,
+                hitl_callback=hitl_cb,
+                shadow_mode=use_shadow,
+            )
+            payload["agent_result"] = agent_result
+        if args.json or args.alert_run:
+            print(json.dumps(payload, indent=2, default=str))
+        else:
+            print(incident_input.prompt)
+            print("--- incident ---")
+            print(
+                f"  id={incident_input.incident.incident_id} "
+                f"title={incident_input.incident.title} "
+                f"raw={incident_input.incident.alert_count} "
+                f"unique={incident_input.incident.unique_fingerprints} "
+                f"suppressed={incident_input.incident.suppressed_count}"
+            )
+            print("--- noise_reduction ---")
+            print(json.dumps(incident_input.noise_reduction, indent=2, default=str))
         return 0
 
     if args.eval and args.shadow:
@@ -135,7 +211,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if metrics.disagreed == 0 else 1
 
     if not args.prompt:
-        parser.error("prompt is required unless --catalog / --eval / --shadow")
+        parser.error(
+            "prompt is required unless --catalog / --eval / --shadow / "
+            "--ingest-alerts / --alert-server"
+        )
 
     hitl_cb = None
     if args.hitl == "approve":

@@ -23,6 +23,7 @@
 - [仓库与模块结构](#仓库与模块结构)
 - [安全叙事](#安全叙事)
 - [快速开始](#快速开始)
+- [告警摄入与降噪](#告警摄入与降噪)
 - [多云适配器](#多云适配器)
 - [Golden Set 评测](#golden-set-评测)
 - [Shadow Mode](#shadow-mode)
@@ -106,6 +107,7 @@ flowchart TD
 ```mermaid
 flowchart LR
   CLI[cli.py / aiops] --> Graph[graph/]
+  Alerts[alerts/ webhook] --> CLI
   Graph --> GR[guardrails/]
   Graph --> Risk[risk/]
   Graph --> Adapters[adapters/]
@@ -121,6 +123,11 @@ src/aiops_agent/
 │   ├── base.py         # CloudAdapter / CloudAction / ActionRisk
 │   ├── registry.py     # 路由与 catalog；可 register 自定义适配器
 │   ├── aws.py | azure.py | gcp.py | k8s.py | tencent.py
+├── alerts/             # 告警摄入 + 降噪：webhook → normalize → cluster → Agent prompt
+│   ├── normalize.py    # Alertmanager 主适配；CloudWatch / 腾讯云薄适配
+│   ├── cluster.py      # fingerprint 去重 + 标签聚类
+│   ├── pipeline.py     # 产出 AgentIncidentInput（单 prompt）
+│   └── server.py       # 标准库 HTTP webhook
 ├── guardrails/         # 输入脱敏/注入；输出结论 + 证据链
 ├── risk/               # 风险门：白名单读 / 高危写 HITL / blocklist
 ├── graph/              # LangGraph：state、nodes、planner、compile
@@ -137,12 +144,13 @@ src/aiops_agent/
 │   └── eval_stub.py    # 兼容旧入口
 ├── cli.py              # `aiops` 入口
 └── __main__.py
-tests/                  # graph / guardrails / risk / HITL / adapters / eval / shadow
-docs/assets/            # 架构图等静态资源
+tests/                  # graph / guardrails / risk / HITL / adapters / alerts / eval / shadow
+docs/                   # alert-intake.md 等；assets/ 架构图
 ```
 
 **怎么拼在一起**
 
+- **Alerts** — Alertmanager（及薄云适配）webhook → 去重/聚类 → **一条** Agent prompt / 故障输入。
 - **Adapters** — 所有读写副作用的唯一出口；无凭证时返回确定性 stub，便于离线跑通图与评测。
 - **Guardrails** — 入口挡注入与脱敏，出口保证「结论可追溯」。
 - **Risk + HITL** — 写路径默认人工；CLI `--hitl approve|deny` 可演示。
@@ -208,7 +216,60 @@ pytest -q
 aiops "List AWS CloudWatch alarms" --json
 aiops --catalog
 python -m aiops_agent "List Azure Monitor alerts"
+
+# 告警摄入 / 降噪（样例 payload → 一条 Agent 输入）
+aiops --ingest-alerts tests/fixtures/alerts/alertmanager_noisy.json --json
+aiops --alert-server --alert-port 9095
 ```
+
+---
+
+## 告警摄入与降噪
+
+P0 摄入闭环 MVP：`src/aiops_agent/alerts/`。把 Alertmanager webhook（主路径）归一化、按 fingerprint 去重、按粗粒度标签聚类，再生成 **一条** incident-shaped Agent 输入（`prompt` + 样例证据）。CloudWatch / 腾讯云 Monitor 仅提供薄适配钩子。
+
+更完整的 Alertmanager 配置说明见 [`docs/alert-intake.md`](docs/alert-intake.md)。
+
+### CLI
+
+```bash
+# 离线处理 webhook JSON（不落云、不调 LLM）
+aiops --ingest-alerts tests/fixtures/alerts/alertmanager_firing.json
+aiops --ingest-alerts tests/fixtures/alerts/alertmanager_noisy.json --json
+
+# 摄入后立刻跑一轮 Agent（规则 Planner + stub 适配器即可）
+aiops --ingest-alerts tests/fixtures/alerts/alertmanager_firing.json --alert-run --json
+
+# 可选 source 覆盖：alertmanager | cloudwatch | tencent | generic
+aiops --ingest-alerts tests/fixtures/alerts/cloudwatch_alarm.json --alert-source cloudwatch --json
+
+# 本地 webhook（默认 127.0.0.1:9095）
+aiops --alert-server --alert-port 9095
+curl -sS -X POST http://127.0.0.1:9095/webhook/alerts \
+  -H 'Content-Type: application/json' \
+  --data-binary @tests/fixtures/alerts/alertmanager_noisy.json
+```
+
+### 指向 Alertmanager
+
+在 Alertmanager `receivers` 里加 webhook（路径 `/webhook/alerts` 亦可 `/webhook` / `/`）：
+
+```yaml
+route:
+  receiver: aiops
+  group_by: ['alertname', 'namespace', 'service']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: aiops
+    webhook_configs:
+      - url: 'http://aiops-agent:9095/webhook/alerts'
+        send_resolved: true
+```
+
+契约测试与样例：`tests/test_alert_intake.py`、`tests/fixtures/alerts/`。
 
 ---
 
@@ -473,7 +534,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-覆盖重点：图 happy path、注入拦截、风险门、HITL 批/拒、Observer 重试、适配器 stub、Golden Set、Shadow 对照。
+覆盖重点：图 happy path、注入拦截、风险门、HITL 批/拒、Observer 重试、适配器 stub、告警摄入/降噪契约、Golden Set、Shadow 对照。
 
 ---
 
@@ -481,11 +542,11 @@ pytest -q
 
 ```python
 from aiops_agent import run_agent
+from aiops_agent.alerts import ingest_alert_file
 
-result = run_agent(
-    "List AWS CloudWatch alarms that are firing",
-    hitl_callback=lambda payload: False,  # deny writes
-)
+incident = ingest_alert_file("tests/fixtures/alerts/alertmanager_noisy.json")
+result = run_agent(incident.prompt)
+print(incident.noise_reduction)
 print(result["conclusion"])
 for step in result["evidence"]:
     print(step)
@@ -510,6 +571,7 @@ assert result["shadow_suppressed"]  # 写已提议、未执行
 **Input+Guardrails → Planner → Risk gate → Executor / HITL / Shadow → Observer → Output+evidence**
 
 - **Value:** cut alarm noise, shorten MTTR, keep high-risk writes behind HITL, validate with Golden Set + Shadow Mode.
+- **Alert intake:** Alertmanager webhook → normalize/dedupe/cluster → one Agent prompt (`aiops --ingest-alerts` / `--alert-server`); see `docs/alert-intake.md`.
 - **Adapters:** AWS / Azure / GCP / K8s / Tencent (qcloud) via `CloudAdapter` (deterministic stubs without credentials; optional live extras `[k8s]` / `[tencent]`).
 - **Quick start:** `pip install -e ".[dev]"` then `aiops "…"`, `aiops --eval`, `aiops --shadow`, `pytest -q`.
 - **Safety:** mutating/high-risk → HITL (default deny); Shadow Mode proposes writes only; every turn returns an evidence chain.

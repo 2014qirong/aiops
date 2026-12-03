@@ -1,0 +1,13 @@
+{
+  "source": "tencent",
+  "AlarmId": "alarm-tencent-001",
+  "AlarmName": "CVM-CPU-High",
+  "PolicyName": "prod-cvm-cpu",
+  "PolicyId": "policy-abc",
+  "Region": "ap-test-1",
+  "Namespace": "QCE/CVM",
+  "Status": "1",
+  "Severity": "warning",
+  "Content": "CVM CPU utilization exceeded threshold",
+  "FirstOccurTime": "2026-03-01 14:00:00"
+}
