@@ -24,6 +24,7 @@
 - [安全叙事](#安全叙事)
 - [快速开始](#快速开始)
 - [多云适配器](#多云适配器)
+- [LLM Planner（可插拔）](#llm-planner可插拔)
 - [Golden Set 评测](#golden-set-评测)
 - [Shadow Mode](#shadow-mode)
 - [生产脚手架](#生产脚手架)
@@ -126,7 +127,8 @@ src/aiops_agent/
 ├── graph/              # LangGraph：state、nodes、planner、compile
 │   ├── graph.py        # build_graph / run_agent
 │   ├── nodes.py        # input_guard → … → shadow_propose → output
-│   ├── planner.py      # 规则 Planner（确定性，评测友好）
+│   ├── planner.py      # 可插拔 Planner（规则默认；可选 LLM）
+│   ├── llm_planner.py  # OpenAI 兼容 LLM 后端（无 key / 失败回退规则）
 │   └── state.py
 ├── production/
 │   ├── eval/           # Golden Set：cases / fixtures / runner / metrics / report
@@ -189,8 +191,8 @@ docs/assets/            # 架构图等静态资源
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-# 可选：真实 K8s / AWS / 腾讯云读路径客户端
-pip install -e ".[dev,k8s,aws,tencent]"
+# 可选：真实 K8s / AWS / 腾讯云读路径客户端；LLM Planner
+pip install -e ".[dev,k8s,aws,tencent,llm]"
 
 # 只读演示（无云凭证时用 stub 适配器）
 aiops "Show me pods that are crashing in namespace default"
@@ -330,9 +332,38 @@ aiops "List Tencent Cloud Monitor alarms"
 
 ---
 
+## LLM Planner（可插拔）
+
+默认仍是**规则启发式**（确定性、离线友好）。有 API key 时可切到 OpenAI 兼容 LLM；失败或无 key 时**自动回退规则**。`--eval` / `--shadow` 会强制 `AIOPS_PLANNER_MODE=rules`，即使本机有 key 也不污染 golden。
+
+| 环境变量 | 作用 |
+|----------|------|
+| `AIOPS_PLANNER_MODE` | `auto`（默认：有 key 用 LLM）/ `rules` / `llm` |
+| `OPENAI_API_KEY` | OpenAI（或兼容网关）API key — **只走环境变量，勿提交** |
+| `AIOPS_LLM_API_KEY` | 同上的备选名（优先于 `OPENAI_API_KEY`） |
+| `AIOPS_LLM_MODEL` | 模型名（默认 `gpt-4o-mini`） |
+| `AIOPS_LLM_BASE_URL` | 兼容 API base（默认 `https://api.openai.com/v1`） |
+
+```bash
+# 规则模式（默认无 key；评测也强制此模式）
+AIOPS_PLANNER_MODE=rules aiops "List pods in namespace default"
+
+# LLM 模式（需可选依赖 + key；失败回退规则）
+pip install -e ".[llm]"
+export OPENAI_API_KEY=...          # 或 AIOPS_LLM_API_KEY
+# export AIOPS_LLM_BASE_URL=https://api.openai.com/v1
+# export AIOPS_LLM_MODEL=gpt-4o-mini
+export AIOPS_PLANNER_MODE=auto
+aiops "Pods keep CrashLooping in namespace payments — start with events" --json
+```
+
+结构化输出含 `provider` / `action` / `params` / `rationale` / `confidence`，可选 `steps`（多步）；图仍执行**第一步 / 主 action**。单测用 mock completion，**不需要付费 live 调用**。
+
+---
+
 ## Golden Set 评测
 
-离线 harness：`src/aiops_agent/production/eval/`。使用**规则 Planner**（确定性）+ stub 适配器 — **不需要云凭证或付费 LLM**。
+离线 harness：`src/aiops_agent/production/eval/`。强制**规则 Planner**（确定性）+ stub 适配器 — **不需要云凭证或付费 LLM**。
 
 当前集合约 **27** 条：guardrail / read / write_hitl / provider / observer。
 
@@ -390,7 +421,7 @@ print(metrics.pass_rate, metrics.provider_accuracy)
 
 ## Shadow Mode
 
-离线对照 harness：`src/aiops_agent/production/shadow/`。Agent **只提议**，**不执行**高危写（observe + record）；安全读/低危仍可通过 stub 执行。提案对照人工/值班 SOP — 同样确定性 Planner，**无需云凭证或付费 LLM**。
+离线对照 harness：`src/aiops_agent/production/shadow/`。Agent **只提议**，**不执行**高危写（observe + record）；安全读/低危仍可通过 stub 执行。提案对照人工/值班 SOP — 同样强制规则 Planner，**无需云凭证或付费 LLM**。
 
 参考集约 **16** 条（guardrail / read / write / provider）。
 
@@ -473,7 +504,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-覆盖重点：图 happy path、注入拦截、风险门、HITL 批/拒、Observer 重试、适配器 stub、Golden Set、Shadow 对照。
+覆盖重点：图 happy path、注入拦截、风险门、HITL 批/拒、Observer 重试、适配器 stub、规则/LLM Planner（mock）、Golden Set、Shadow 对照。
 
 ---
 
@@ -511,6 +542,7 @@ assert result["shadow_suppressed"]  # 写已提议、未执行
 
 - **Value:** cut alarm noise, shorten MTTR, keep high-risk writes behind HITL, validate with Golden Set + Shadow Mode.
 - **Adapters:** AWS / Azure / GCP / K8s / Tencent (qcloud) via `CloudAdapter` (deterministic stubs without credentials; optional live extras `[k8s]` / `[tencent]`).
+- **Planner:** rules by default; optional OpenAI-compatible LLM via `.[llm]` + `OPENAI_API_KEY` / `AIOPS_LLM_API_KEY` (falls back to rules; eval/shadow force rules).
 - **Quick start:** `pip install -e ".[dev]"` then `aiops "…"`, `aiops --eval`, `aiops --shadow`, `pytest -q`.
 - **Safety:** mutating/high-risk → HITL (default deny); Shadow Mode proposes writes only; every turn returns an evidence chain.
 

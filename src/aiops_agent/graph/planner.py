@@ -1,16 +1,40 @@
-"""Rule-based planner — selects provider + action without single-cloud bias.
+"""Pluggable planner — rules heuristics by default, optional LLM backend.
 
-Uses keyword heuristics so the loop runs without an LLM API key.
-Swap `plan_actions` for an LLM chain later; the graph contract stays stable.
+``plan_actions`` is the stable graph contract. Without an API key (or when
+``AIOPS_PLANNER_MODE=rules`` / forced for eval·shadow) it uses keyword
+heuristics. With a key and optional ``.[llm]`` extra it can call an
+OpenAI-compatible model and fall back to rules on any failure.
 """
 
 from __future__ import annotations
 
+import os
 import re
-from dataclasses import dataclass
-from typing import Any
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from typing import Any, Iterator
 
 from aiops_agent.adapters.registry import AdapterRegistry, DEFAULT_REGISTRY
+
+ENV_PLANNER_MODE = "AIOPS_PLANNER_MODE"
+
+
+@dataclass
+class PlanStep:
+    """One step in an optional multi-step plan."""
+
+    provider: str
+    action: str
+    params: dict[str, Any] = field(default_factory=dict)
+    rationale: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "provider": self.provider,
+            "action": self.action,
+            "params": self.params,
+            "rationale": self.rationale,
+        }
 
 
 @dataclass
@@ -20,15 +44,21 @@ class Plan:
     params: dict[str, Any]
     rationale: str
     confidence: float
+    steps: list[PlanStep] | None = None
+    backend: str = "rules"  # "rules" | "llm"
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "provider": self.provider,
             "action": self.action,
             "params": self.params,
             "rationale": self.rationale,
             "confidence": self.confidence,
+            "backend": self.backend,
         }
+        if self.steps:
+            data["steps"] = [s.to_dict() for s in self.steps]
+        return data
 
 
 _PROVIDER_HINTS: list[tuple[str, list[str]]] = [
@@ -85,13 +115,13 @@ def _extract_name(text: str, keys: tuple[str, ...]) -> str | None:
     return None
 
 
-def plan_actions(
+def plan_actions_rules(
     text: str,
     *,
     registry: AdapterRegistry | None = None,
     error_context: str | None = None,
 ) -> Plan:
-    """Produce a single next action from natural-language ops intent."""
+    """Produce a single next action from natural-language ops intent (heuristics)."""
     registry = registry or DEFAULT_REGISTRY
     lower = text.lower()
     if error_context:
@@ -173,7 +203,7 @@ def plan_actions(
         return Plan("gcp", "query_timeseries", {}, "GCP timeseries", 0.7)
 
     if provider == "tencent":
-        region = _extract_name(text, ("region",)) or "ap-guangzhou"
+        region = _extract_name(text, ("region",)) or "[REDACTED]"
         if any(w in lower for w in ("alarm", "告警")):
             return Plan(
                 "tencent",
@@ -295,3 +325,41 @@ def plan_actions(
             0.85,
         )
     return Plan("k8s", "get_pods", {"namespace": namespace}, "default: inspect pods", 0.7)
+
+
+@contextmanager
+def force_rules_planner_mode() -> Iterator[None]:
+    """Temporarily force ``AIOPS_PLANNER_MODE=rules`` (used by eval / shadow)."""
+    previous = os.environ.get(ENV_PLANNER_MODE)
+    os.environ[ENV_PLANNER_MODE] = "rules"
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop(ENV_PLANNER_MODE, None)
+        else:
+            os.environ[ENV_PLANNER_MODE] = previous
+
+
+def plan_actions(
+    text: str,
+    *,
+    registry: AdapterRegistry | None = None,
+    error_context: str | None = None,
+    completion_fn: Any | None = None,
+) -> Plan:
+    """Stable planner entry used by the graph.
+
+    Selects LLM when enabled + keyed; otherwise (and on any LLM failure) uses
+    the deterministic rules backend. Golden / shadow harnesses call
+    ``force_rules_planner_mode`` so regressions stay offline.
+    """
+    # Lazy import avoids a circular dependency with llm_planner.
+    from aiops_agent.graph.llm_planner import plan_actions_with_fallback
+
+    return plan_actions_with_fallback(
+        text,
+        registry=registry,
+        error_context=error_context,
+        completion_fn=completion_fn,
+    )

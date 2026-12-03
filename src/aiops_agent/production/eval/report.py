@@ -24,7 +24,7 @@ def build_report_payload(
         "results": [r.to_dict() for r in results],
         "failed_cases": failed,
         "notes": [
-            "Runner uses the rule-based planner (deterministic / fake-LLM).",
+            "Runner forces AIOPS_PLANNER_MODE=rules (deterministic; ignores OPENAI_API_KEY).",
             "Adapters return stubs without cloud credentials.",
             "Shadow Mode is a separate harness (`aiops --shadow`); golden eval is unchanged.",
         ],

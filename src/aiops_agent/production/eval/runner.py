@@ -2,7 +2,7 @@
 
 Executes cases against ``run_agent`` with deterministic HITL policies and
 optional fixture registries — CI needs no cloud credentials or paid LLM APIs
-(the planner is rule-based / fake-LLM).
+(the planner is forced into rules mode / fake-LLM).
 """
 
 from __future__ import annotations
@@ -175,6 +175,7 @@ def run_case(case: GoldenCase, *, max_retries: int = 1) -> CaseResult:
     from aiops_agent.adapters.k8s import force_k8s_stub_mode
     from aiops_agent.adapters.tencent import force_tencent_stub_mode
     from aiops_agent.graph.graph import run_agent
+    from aiops_agent.graph.planner import force_rules_planner_mode
 
     registry: AdapterRegistry
     if case.fixture:
@@ -182,8 +183,13 @@ def run_case(case: GoldenCase, *, max_retries: int = 1) -> CaseResult:
     else:
         registry = DEFAULT_REGISTRY
 
-    # Keep golden deterministic even if the host has kubeconfig / AWS / Tencent keys.
-    with force_k8s_stub_mode(), force_aws_stub_mode(), force_tencent_stub_mode():
+    # Keep golden deterministic even if the host has kubeconfig / AWS / Tencent / LLM keys.
+    with (
+        force_k8s_stub_mode(),
+        force_aws_stub_mode(),
+        force_tencent_stub_mode(),
+        force_rules_planner_mode(),
+    ):
         out = run_agent(
             case.input,
             registry=registry,
