@@ -33,8 +33,8 @@ class Plan:
 
 _PROVIDER_HINTS: list[tuple[str, list[str]]] = [
     ("aws", ["aws", "cloudwatch", "ecs", "asg", "ec2", "alb", "elb", "eks", "load balancer"]),
-    ("azure", ["azure", "app service", "aks vm", "microsoft cloud"]),
-    ("gcp", ["gcp", "gke", "cloud monitoring", "mig", "google cloud"]),
+    ("azure", ["azure", "app service", "aks", "microsoft cloud", "azure monitor"]),
+    ("gcp", ["gcp", "gke", "cloud monitoring", "mig", "google cloud", "compute engine"]),
     (
         "tencent",
         [
@@ -165,11 +165,39 @@ def plan_actions(
     if provider == "azure":
         if "alert" in lower:
             return Plan("azure", "list_alerts", {}, "Azure alerts", 0.9)
+        if "aks" in lower and any(w in lower for w in ("describe", "status", "show", "detail")):
+            cluster = _extract_name(text, ("cluster", "aks")) or "demo-aks"
+            rg = _extract_name(text, ("resource group", "rg")) or "rg"
+            return Plan(
+                "azure",
+                "describe_aks_cluster",
+                {"resource_group": rg, "name": cluster},
+                "describe AKS cluster",
+                0.85,
+            )
+        if "aks" in lower:
+            return Plan("azure", "list_aks_clusters", {}, "list AKS clusters", 0.8)
+        if any(w in lower for w in ("vm", "virtual machine")):
+            return Plan("azure", "list_vms", {}, "Azure VMs", 0.85)
         return Plan("azure", "get_metrics", {"metric": "Percentage CPU"}, "Azure metrics", 0.7)
 
     if provider == "gcp":
         if "incident" in lower:
             return Plan("gcp", "list_incidents", {}, "GCP incidents", 0.9)
+        if "gke" in lower and any(w in lower for w in ("describe", "status", "show", "detail")):
+            cluster = _extract_name(text, ("cluster", "gke")) or "demo-gke"
+            location = _extract_name(text, ("location", "zone", "region")) or "us-central1"
+            return Plan(
+                "gcp",
+                "describe_gke_cluster",
+                {"location": location, "name": cluster},
+                "describe GKE cluster",
+                0.85,
+            )
+        if "gke" in lower:
+            return Plan("gcp", "list_gke_clusters", {}, "list GKE clusters", 0.8)
+        if any(w in lower for w in ("compute engine", "instance", "vm")):
+            return Plan("gcp", "list_instances", {}, "GCP Compute instances", 0.85)
         return Plan("gcp", "query_timeseries", {}, "GCP timeseries", 0.7)
 
     if provider == "tencent":

@@ -32,6 +32,18 @@ tencent = [
   "tencentcloud-sdk-python-tke>=3.0.0",
   "tencentcloud-sdk-python-monitor>=3.0.0",
 ]
+azure = [
+  "azure-identity>=1.15.0",
+  "azure-mgmt-monitor>=6.0.0",
+  "azure-mgmt-alertsmanagement>=2.0.0",
+  "azure-mgmt-compute>=30.0.0",
+  "azure-mgmt-containerservice>=29.0.0",
+]
+gcp = [
+  "google-cloud-monitoring>=2.19.0",
+  "google-cloud-compute>=1.14.0",
+  "google-cloud-container>=2.38.0",
+]
 
 [project.scripts]
 aiops = "aiops_agent.cli:main"

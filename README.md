@@ -189,8 +189,8 @@ docs/assets/            # 架构图等静态资源
 python -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
-# 可选：真实 K8s / AWS / 腾讯云读路径客户端
-pip install -e ".[dev,k8s,aws,tencent]"
+# 可选：真实 K8s / AWS / Azure / GCP / 腾讯云读路径客户端
+pip install -e ".[dev,k8s,aws,azure,gcp,tencent]"
 
 # 只读演示（无云凭证时用 stub 适配器）
 aiops "Show me pods that are crashing in namespace default"
@@ -217,8 +217,8 @@ python -m aiops_agent "List Azure Monitor alerts"
 | Provider | 模块 | 有凭证时生效 | 示例动作 |
 |----------|------|--------------|----------|
 | AWS | `adapters/aws.py` | `AWS_ACCESS_KEY_ID` / `AWS_PROFILE` / Web Identity | 见下方 **Live AWS 读路径** |
-| Azure | `adapters/azure.py` | `AZURE_CLIENT_ID` / subscription / tenant | `list_alerts`, `restart_vm` |
-| GCP | `adapters/gcp.py` | `GOOGLE_APPLICATION_CREDENTIALS` / project | `list_incidents`, `resize_mig` |
+| Azure | `adapters/azure.py` | `AZURE_TENANT_ID` / `AZURE_CLIENT_ID` / subscription | 见下方 **Live Azure 读路径** |
+| GCP | `adapters/gcp.py` | `GOOGLE_APPLICATION_CREDENTIALS` / project | 见下方 **Live GCP 读路径** |
 | K8s | `adapters/k8s.py` | `KUBECONFIG` / `~/.kube/config` / in-cluster SA | 见下方 **Live K8s 读路径** |
 | Tencent / qcloud | `adapters/tencent.py` | `TENCENTCLOUD_SECRET_ID` + `TENCENTCLOUD_SECRET_KEY` | 见下方 **Live 腾讯云读路径** |
 
@@ -260,6 +260,72 @@ aiops "Describe AWS load balancers" --json
 `cloudwatch:DescribeAlarms`、`cloudwatch:GetMetricStatistics`、`ec2:DescribeInstances`、`eks:ListClusters`、`eks:DescribeCluster`、`elasticloadbalancing:DescribeLoadBalancers`。
 
 **安全说明（本版本）**：live 路径**只读**。`restart_ecs_service` / `scale_asg` 即使在 live 模式下也**不会**调用写 API，仍返回确定性 stub，并继续走 HITL / Shadow。`--eval` / `--shadow` 会强制 AWS stub，避免本机凭证污染 golden。CI **不需要**真实 AWS 密钥。
+
+### Live Azure 读路径
+
+有 Azure 凭证（服务主体或 `DefaultAzureCredential` 可解析的身份）与 `AZURE_SUBSCRIPTION_ID`，且安装了可选依赖 `azure` 时，**只读**动作会调用真实 Azure API（`mode=live`，`stub=False`）。
+
+| 环境变量 | 作用 |
+|----------|------|
+| `AZURE_TENANT_ID` / `AZURE_CLIENT_ID` / `AZURE_CLIENT_SECRET` | 服务主体（**切勿提交或打印**） |
+| `AZURE_CLIENT_CERTIFICATE_PATH` | 证书替代 `AZURE_CLIENT_SECRET`（可选） |
+| `AZURE_SUBSCRIPTION_ID` | 订阅 ID（live 管理面 API 必需） |
+| `AIOPS_AZURE_MODE=stub` | **强制 stub**（CI / 无账号推荐） |
+| `AIOPS_AZURE_MODE=live` | 尽量走 live；无凭证时仍回退 stub |
+
+```bash
+# stub（默认在无凭证或未装 Azure SDK 时）
+AIOPS_AZURE_MODE=stub aiops "List Azure Monitor alerts"
+
+# live 读账号（建议 Reader 角色）
+pip install -e ".[azure]"
+export AZURE_TENANT_ID=...
+export AZURE_CLIENT_ID=...
+export AZURE_CLIENT_SECRET=...
+export AZURE_SUBSCRIPTION_ID=...
+export AIOPS_AZURE_MODE=live
+aiops "List Azure Monitor alerts" --json
+aiops "List Azure VMs" --json
+aiops "List Azure AKS clusters" --json
+```
+
+**已覆盖的只读 API**：`list_alerts`（Alerts Management）、`get_metrics`（需 `resource_id`）、`list_vms`、`list_aks_clusters`、`describe_aks_cluster`。
+
+**建议 RBAC**：订阅级 `Reader`，或更紧的自定义角色，仅含 Monitor / Compute / ContainerService 读权限。
+
+**安全说明（本版本）**：live 路径**只读**。`restart_vm` / `scale_app_service` 即使在 live 模式下也**不会**调用写 API，仍返回确定性 stub，并继续走 HITL / Shadow。`--eval` / `--shadow` 会强制 Azure stub。CI **不需要**真实 Azure 密钥。
+
+### Live GCP 读路径
+
+有 ADC（如 `GOOGLE_APPLICATION_CREDENTIALS`）与项目 ID，且安装了可选依赖 `gcp` 时，**只读**动作会调用真实 GCP API（`mode=live`，`stub=False`）。
+
+| 环境变量 | 作用 |
+|----------|------|
+| `GOOGLE_APPLICATION_CREDENTIALS` | 服务账号 JSON 路径（**切勿提交或打印文件内容**） |
+| `GCP_PROJECT` / `GCLOUD_PROJECT` / `GOOGLE_CLOUD_PROJECT` | 项目 ID（live 必需） |
+| `AIOPS_GCP_MODE=stub` | **强制 stub**（CI / 无账号推荐） |
+| `AIOPS_GCP_MODE=live` | 尽量走 live；无凭证时仍回退 stub |
+
+```bash
+# stub（默认在无凭证或未装 GCP SDK 时）
+AIOPS_GCP_MODE=stub aiops "List GCP Cloud Monitoring incidents"
+
+# live 读账号（建议 roles/viewer 或更紧的只读角色）
+pip install -e ".[gcp]"
+export GOOGLE_APPLICATION_CREDENTIALS=/path/to/sa.json
+export GCP_PROJECT=your-project-id
+export AIOPS_GCP_MODE=live
+aiops "List GCP Cloud Monitoring incidents" --json
+aiops "Query GCP Google Cloud timeseries for latency" --json
+aiops "List GCP Compute Engine instances" --json
+aiops "List GKE clusters" --json
+```
+
+**已覆盖的只读 API**：`list_incidents`（以 Alert Policies 作为 incident 代理）、`query_timeseries`、`list_instances`、`list_gke_clusters`、`describe_gke_cluster`。
+
+**建议 IAM**：`roles/viewer`，或最小化：`monitoring.viewer` + `compute.viewer` + `container.clusterViewer`。
+
+**安全说明（本版本）**：live 路径**只读**。`restart_gke_deployment` / `resize_mig` 即使在 live 模式下也**不会**调用写 API，仍返回确定性 stub，并继续走 HITL / Shadow。`--eval` / `--shadow` 会强制 GCP stub。CI **不需要**真实 GCP 密钥。
 
 ### Live K8s 读路径
 
@@ -510,7 +576,7 @@ assert result["shadow_suppressed"]  # 写已提议、未执行
 **Input+Guardrails → Planner → Risk gate → Executor / HITL / Shadow → Observer → Output+evidence**
 
 - **Value:** cut alarm noise, shorten MTTR, keep high-risk writes behind HITL, validate with Golden Set + Shadow Mode.
-- **Adapters:** AWS / Azure / GCP / K8s / Tencent (qcloud) via `CloudAdapter` (deterministic stubs without credentials; optional live extras `[k8s]` / `[tencent]`).
+- **Adapters:** AWS / Azure / GCP / K8s / Tencent (qcloud) via `CloudAdapter` (deterministic stubs without credentials; optional live extras `[k8s]` / `[aws]` / `[azure]` / `[gcp]` / `[tencent]`).
 - **Quick start:** `pip install -e ".[dev]"` then `aiops "…"`, `aiops --eval`, `aiops --shadow`, `pytest -q`.
 - **Safety:** mutating/high-risk → HITL (default deny); Shadow Mode proposes writes only; every turn returns an evidence chain.
 

@@ -1,6 +1,6 @@
 from aiops_agent.adapters.aws import AWSAdapter, force_aws_stub_mode
-from aiops_agent.adapters.azure import AzureAdapter
-from aiops_agent.adapters.gcp import GCPAdapter
+from aiops_agent.adapters.azure import AzureAdapter, force_azure_stub_mode
+from aiops_agent.adapters.gcp import GCPAdapter, force_gcp_stub_mode
 from aiops_agent.adapters.k8s import K8sAdapter, force_k8s_stub_mode
 from aiops_agent.adapters.registry import AdapterRegistry
 from aiops_agent.adapters.tencent import TencentAdapter, force_tencent_stub_mode
@@ -18,8 +18,8 @@ def test_qcloud_alias_resolves_to_tencent():
 
 
 def test_stub_execute_without_credentials():
-    # Force stub so host kubeconfig / AWS / Tencent keys never trigger live API calls.
-    with force_k8s_stub_mode(), force_aws_stub_mode(), force_tencent_stub_mode():
+    # Force stub so host kubeconfig / AWS / Azure / GCP / Tencent keys never trigger live API calls.
+    with force_k8s_stub_mode(), force_aws_stub_mode(), force_azure_stub_mode(), force_gcp_stub_mode(), force_tencent_stub_mode():
         for adapter_cls in (AWSAdapter, AzureAdapter, GCPAdapter, K8sAdapter, TencentAdapter):
             adapter = adapter_cls()
             actions = adapter.list_actions()
